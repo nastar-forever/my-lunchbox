@@ -1,5 +1,16 @@
 :root {
+    --lunchbox-depth: 0.75rem;
+
     --lunchbox-color: #649ccd;
-    --lunchbox-2nd-color: #649ccd;
-    --lunchbox-shadow-color: rgba(0, 0, 0, 0.075);
+    --lunchbox-2nd-color: linear-gradient(
+        to top, 
+        rgb(138, 183, 223) 0%,
+        rgb(132, 177, 217) 70%
+    ); /* compartment color */
+    --lunchbox-3rd-color: #4a7fae; /* side wall color */
+
+    --lunchbox-shadow: rgba(0, 0, 0, 0.22); /* inner-comp shadow */
+    --lunchbox-2nd-shadow: rgba(0, 0, 0, 0.25); /* table shadow */
+
+    --lunchbox-gap: 1rem;
 }

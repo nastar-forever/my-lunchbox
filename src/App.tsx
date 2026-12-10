@@ -1,6 +1,7 @@
 // import { useState } from "react";
 import { UniversalView } from "./components/Compartments"; 
 import { create_compartment, create_part } from "./components/components";
+import EditableMaster from "./components/EditableMaster";
 import "./App.css";
 
 // Test comps
