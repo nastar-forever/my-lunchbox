@@ -1,32 +1,25 @@
 // import { useState } from "react";
-import { UniversalView } from "./components/Compartments"; 
-import { create_compartment, create_part } from "./components/components";
-import EditableMaster from "./components/EditableMaster";
+import { UniversalView } from "./components/Compartments";
+import { create_compartment } from "./components/components";
+import EditableCompartment from "./components/EditableCompartment";
 import "./App.css";
 
-// Test comps
-const row1_children_fac = (w: number) => create_part(
-    w, 100,
-    "Hello?"
-)
+function factory() {
+    return create_compartment(
+        100, 20,
+        "row"
+    );
+}
 
-const row1 = create_compartment(
+const child = create_compartment(
     100, 50,
-    "row",
-    [row1_children_fac(20), row1_children_fac(80)],
-    [],
-    "branch"
-)
-
-const row2 = create_part(
-    100, 50,
-    "Hello world!"
+    "column"
 )
 
 const master = create_compartment(
     70, 50,
-    "column",
-    [row1, row2],
+    "row",
+    [child],
     [],
     "master"
 )
@@ -37,6 +30,10 @@ export default function App() {
         // <div className="app">
         // </div>
 
-        <UniversalView node={master} />
+        <div>
+            <UniversalView node={master}>
+                <EditableCompartment node={child} parent={master} factory={factory} />
+            </UniversalView>
+        </div>
     )
 }
