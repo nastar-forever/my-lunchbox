@@ -3,6 +3,8 @@ import { z } from "zod"
 export const Schema_Part = z.object({
     id: z.string(),
     type: z.literal("part"),
+    size_w: z.number(),
+    size_h: z.number(),
     classes: z.array(z.string()),
     content: z.string(),
     vars: z.record(z.string(), z.string()) // CSS variables
@@ -25,34 +27,33 @@ export type Part = z.infer<typeof Schema_Part>;
 export type Compartment = z.infer<typeof Schema_Compartment>;
 export type Children = z.infer<typeof Schema_Children>;
 export type Node = Compartment | Part;
+export type Direction = "column"|"row";
 
 
 export function create_part(
+    size_w: number,
+    size_h?: number,
     content: string = "",
     classes: string[] = [],
     vars: Record<string, string> = {},
     id?: string
 ): Part {
-    if (id === undefined) {
-        id = crypto.randomUUID();
-    }
-
-    return {content, classes, vars, id, type: "part"};
+    id = id ?? crypto.randomUUID();
+    size_h = size_h ?? size_w;
+    return {content, classes, vars, id, size_h, size_w, type: "part"};
 }
 
-export function create_component(
+export function create_compartment(
     size_w: number,
     size_h: number,
     direction: "row"|"column",
     children: Children = [],
     classes: string[] = [],
-    vars: Record<string, string> = {},
     type: "master"|"branch" = "branch",
+    vars: Record<string, string> = {},
     id?: string
 ): Compartment {
-    if (id === undefined) {
-        id = crypto.randomUUID();
-    }
+    id = id ?? crypto.randomUUID();
     return {type: type, size_w, size_h, direction, children, id, classes, vars}
 }
 
