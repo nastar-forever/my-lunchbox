@@ -1,76 +1,31 @@
 import "../index.css";
 import "./css/EditableCompartment.css";
 
-import {update_node, type Children, type Compartment, type Direction} from "./components";
-import {UniversalView} from "./Compartments";
-import { useState } from "react";
+import {type Direction} from "./components";
 
 interface Props {
-    node: Compartment,
-    parent: Compartment,
-    factory: () => Compartment,
-    // size_w?: number,
-    // size_h?: number
+    on_split: (dir: Direction, append: boolean) => void
 };
 
-export default function EditableCompartment(props: Props) {
-    const [comp, set_comp] = useState(props.node);
-
-    function split(node: Compartment, parent: Compartment, dir: Direction, to_right = true, def_size: number = 20): Children {
-        const created = props.factory();
-        let out: Children = [];
-
-        if (dir === node.direction) {
-           out = to_right ? [...node.children, created] : [created, ...node.children];
-
-        } else {
-            const s = dir === "column" ? "size_h" : "size_w";
-            const factor = def_size / parent.children.length;
-
-            const tba = parent.children.map((child) => ({...child, [s]: child[s] - factor}));
-
-            out = to_right ? [...tba, created] : [created, ...tba];
-        }
-        return out;
-    }
-
-    function splitwrapper(id: string, dir: Direction, to_right: boolean = true) {
-        set_comp((node) => (
-            update_node(node, id, (n) => ({
-                ...n,
-                children: split(props.node, props.parent, dir, to_right)
-            })) as Compartment
-        ));
-    }
-
+export default function SplitGrabControls({on_split}: Props) {
     return (
         <div>
-            <UniversalView node={comp} />
-
-            <div className="left">
-                <button className="grab">.</button>
-                <button className="split" onClick={() => {
-                    splitwrapper(comp.id, "row", false)
-                }}>+</button>
+            <div>
+                <button className="grab left">.</button>
+                <button className="split left" onClick={() => {on_split("row", false)}}>+</button>
             </div>
-            <div className="right">
-                <button className="grab">.</button>
-                <button className="split" onClick={() => {
-                    splitwrapper(comp.id, "row", true)
-                }}>+</button>
+            <div>
+                <button className="grab right">.</button>
+                <button className="split right" onClick={() => {on_split("row", true)}}>+</button>
             </div>
-            <div className="top">
-                <button className="grab">.</button>
-                <button className="split" onClick={() => {
-                    splitwrapper(comp.id, "column", false)
-                }}>+</button>
+            <div>
+                <button className="grab top">.</button>
+                <button className="split top" onClick={() => {on_split("column", false)}}>+</button>
             </div>
-            <div className="bottom">
-                <button className="grab">.</button>
-                <button className="split" onClick={() => {
-                    splitwrapper(comp.id, "column", true)
-                }}>+</button>
+            <div>
+                <button className="grab bottom">.</button>
+                <button className="split bottom" onClick={() => {on_split("column", true)}}>+</button>
             </div>
         </div>
-    )
+    );
 }

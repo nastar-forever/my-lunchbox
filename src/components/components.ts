@@ -111,3 +111,41 @@ export function update_node(
 
     return updated;
 }
+
+
+export function split_node(
+    parent: Compartment,
+    id: string,
+    dir: Direction,
+    append: boolean,
+    factory: () => Compartment
+): Compartment {
+    const children = parent.children.flatMap((child): Children => {
+        if (child.id !== id) {
+            return [child.type === "part" ? child : split_node(parent, id, dir, append, factory)]; // Recursive
+        }
+
+        const s = dir === "row" ? "size_w" : "size_h";
+        const pair = (a: Node, b: Node) => append ? [a, b] : [b, a];
+        const { size_w, size_h } = child;
+
+        if (dir === parent.direction) {
+            const half = child[s] / 2;
+
+            return pair(
+                {...child, [s]: half},
+                {...factory(), [s]: half}
+            );
+        }
+
+        const full = { size_w: 100, size_h: 100 };
+        return [{
+            ...factory(),
+            size_w, size_h,
+            direction: dir,
+            children: pair({...child, ...full}, {...factory(), ...full})
+        }];
+    });
+
+    return {...parent, children};
+}
