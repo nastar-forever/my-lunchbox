@@ -122,7 +122,7 @@ export function split_node(
 ): Compartment {
     const children = parent.children.flatMap((child): Children => {
         if (child.id !== id) {
-            return [child.type === "part" ? child : split_node(parent, id, dir, append, factory)]; // Recursive
+            return [child.type === "part" ? child : split_node(child, id, dir, append, factory)]; // Recursive
         }
 
         const s = dir === "row" ? "size_w" : "size_h";
