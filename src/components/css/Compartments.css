@@ -5,6 +5,12 @@
     border: 1px solid black;
 }
 
+.part {
+    border: 1px solid gold;
+    align-items: center;
+    justify-content: center;
+}
+
 .compartment.row {
     flex-direction: row;
 }
@@ -13,22 +19,13 @@
 }
 
 .compartment.master {
-    flex: none;
     width: calc(var(--width) * 1rem);
     height: calc(var(--height) * 1rem);
 }
 
-
-.row > .compartment.branch {
-    flex: var(--width) 1 0; /* grow, shrink, basis */
+.row > .part, .row > .compartment {
+    width: calc(var(--width) * 1%);
 }
-.column > .compartment.branch {
-    flex: var(--height) 1 0;
-}
-
-.part {
-    /* flex: 1 1 0;
-    min-width: 0;
-    min-height: 0; */
-    border: 1px solid grey;
+.column > .part, .column > .compartment {
+    height: calc(var(--height) * 1%);
 }

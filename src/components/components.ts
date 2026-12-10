@@ -30,16 +30,35 @@ export type Node = Compartment | Part;
 export type Direction = "column"|"row";
 
 
+export function validate_children_alloc(
+    node: Compartment,
+    recursive: boolean = false
+): Boolean {
+    const picked = node.direction === "column" ? "size_h" : "size_w"
+    const totalloc = node.children.reduce((acc, curr) => acc + curr[picked], 0)
+
+    if (node.children.length > 0 && Math.abs(totalloc - 100) > 1e-6) { // You know... that weird 0.2 + 0.1
+        return false
+    }
+
+    if (!recursive) return true;
+
+    return node.children.every(
+        (child) => child.type === "part" || validate_children_alloc(child, true)
+    );
+}
+
+
 export function create_part(
     size_w: number,
-    size_h?: number,
+    size_h: number,
     content: string = "",
     classes: string[] = [],
     vars: Record<string, string> = {},
     id?: string
 ): Part {
     id = id ?? crypto.randomUUID();
-    size_h = size_h ?? size_w;
+    // size_h = size_h ?? size_w;
     return {content, classes, vars, id, size_h, size_w, type: "part"};
 }
 
@@ -54,6 +73,11 @@ export function create_compartment(
     id?: string
 ): Compartment {
     id = id ?? crypto.randomUUID();
+    
+    if (!children.every((child) => child.type === "part" || validate_children_alloc(child, true))) {
+        throw new Error("Non-standard portion allocation when creating");
+    }
+    
     return {type: type, size_w, size_h, direction, children, id, classes, vars}
 }
 
@@ -61,15 +85,26 @@ export function create_compartment(
 export function update_node(
     node: Node,
     id: string,
-    change: (c: Node) => Node
+    change: (c: Node) => Node,
+    validate: boolean = true
 ): Node {
-    if (node.id === id) return change(node);
-    if (node.type === "part") return node;
+    let updated: Node = node;
 
-    return {
-        ...node,
-        children: node.children.map(
-            (child) => update_node(child, id, change)
-        )
+    if (node.id === id) {
+        updated = change(node);
+
+    } else if (node.type !== "part") {
+        updated = {
+            ...node,
+            children: node.children.map(
+                (child) => update_node(child, id, change)
+            )
+        };
     }
+
+    if (validate && updated.type !== "part" && !validate_children_alloc(updated, true)) {
+        throw new Error("Non-standard portion allocation when updating");
+    }
+
+    return updated;
 }

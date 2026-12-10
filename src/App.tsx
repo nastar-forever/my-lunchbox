@@ -4,21 +4,21 @@ import { create_compartment, create_part } from "./components/components";
 import "./App.css";
 
 // Test comps
-const row1_children = create_part(
-    0.2, undefined,
+const row1_children_fac = (w: number) => create_part(
+    w, 100,
     "Hello?"
 )
 
 const row1 = create_compartment(
-    1, 0.5,
+    100, 50,
     "row",
-    [row1_children, row1_children],
+    [row1_children_fac(20), row1_children_fac(80)],
     [],
     "branch"
 )
 
 const row2 = create_part(
-    0.8, undefined,
+    100, 50,
     "Hello world!"
 )
 

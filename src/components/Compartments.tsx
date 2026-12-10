@@ -1,4 +1,4 @@
-import type { Compartment, Direction, Node } from "./components";
+import type { Compartment, Node } from "./components";
 
 import "./css/Compartments.css";
 import "../index.css";
@@ -31,12 +31,12 @@ export function size_vars(node: Node): React.CSSProperties {
 
 export function RowCompartments({node}: Props) {
     if (node.type === "part") return null;
-    return <CompartmentsView node={node} direction="row" />
+    return <CompartmentsView node={node} />
 }
 
 export function ColumnCompartments({node}: Props) {
     if (node.type === "part") return null;
-    return <CompartmentsView node={node} direction="column" />
+    return <CompartmentsView node={node} />
 }
 
 export function PartView({node}: Props) {
@@ -61,12 +61,9 @@ export function UniversalView({node}: Props) {
 }
 
 
-export function CompartmentsView({node, direction}: {
-    node: Compartment,
-    direction: Direction
-}) {
+export function CompartmentsView({node}: {node: Compartment}) {
     return (
-        <div {...extract_props(node, [...C_COMPARTMENT, direction, node.type], size_vars(node))}>
+        <div {...extract_props(node, [...C_COMPARTMENT, node.direction, node.type], size_vars(node))}>
             {node.children.map((child) => (
                 <UniversalView key={child.id} node={child} />
             ))}
