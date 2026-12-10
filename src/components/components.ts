@@ -74,36 +74,39 @@ export function create_compartment(
 ): Compartment {
     id = id ?? crypto.randomUUID();
     
-    if (!children.every((child) => child.type === "part" || validate_children_alloc(child, true))) {
-        throw new Error("Non-standard portion allocation when creating");
+    const node: Compartment = {type: type, size_w, size_h, direction, children, id, classes, vars};
+    if (!validate_children_alloc(node, true)) {
+       throw new Error("Non-standard portion allocation while creating");
     }
-    
-    return {type: type, size_w, size_h, direction, children, id, classes, vars}
+
+    return node;
 }
 
+
+export function map_node(
+    node: Node,
+    id: string,
+    change: (node: Node) => Node
+): Node {
+    if (node.id === id) return change(node);
+    if (node.type === "part") return node;
+    
+    return {
+        ...node,
+        children: node.children.map((child) => map_node(child, id, change))
+    };
+}
 
 export function update_node(
     node: Node,
     id: string,
-    change: (c: Node) => Node,
+    change: (node: Node) => Node,
     validate: boolean = true
-): Node {
-    let updated: Node = node;
-
-    if (node.id === id) {
-        updated = change(node);
-
-    } else if (node.type !== "part") {
-        updated = {
-            ...node,
-            children: node.children.map(
-                (child) => update_node(child, id, change)
-            )
-        };
-    }
+) {
+    const updated = map_node(node, id, change);
 
     if (validate && updated.type !== "part" && !validate_children_alloc(updated, true)) {
-        throw new Error("Non-standard portion allocation when updating");
+        throw new Error("Non-standard portion allocation while updating");
     }
 
     return updated;

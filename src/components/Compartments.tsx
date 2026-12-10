@@ -1,7 +1,7 @@
 import type { Compartment, Node } from "./components";
 
-import "./css/Compartments.css";
 import "../index.css";
+import "./css/Compartments.css";
 
 const C_COMPARTMENT = ["compartment"]; // c = classes
 const C_PART = ["part"]
@@ -51,12 +51,10 @@ export function PartView({node}: Props) {
 
 
 export function UniversalView({node}: Props) {
-    if (node.type === "part") return <PartView node={node} />;
-
-    return (
-        node.direction === "column" ?
-        <ColumnCompartments node={node} /> :
-        <RowCompartments node={node} />
+    return node.type === "part" ? (
+        <PartView node={node} />
+    ) : (
+        <CompartmentsView node={node} />
     )
 }
 
