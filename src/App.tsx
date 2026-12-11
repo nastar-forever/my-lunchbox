@@ -3,18 +3,20 @@ import { UniversalView } from "./components/Compartments";
 import { create_compartment, split_node } from "./components/components";
 import "./App.css";
 import { useState } from "react";
-import SplitGrabControls from "./components/EditableCompartment";
+import { SplitGrabControls, create_editable_part, EDIT_WRAP_CLASS } from "./components/EditableCompartment";
 
 function factory() {
     return create_compartment(
         100, 20,
-        "row"
+        "row",
+        [create_editable_part()]
     );
 }
 
 const child = create_compartment(
     100, 50,
-    "column"
+    "column",
+    [create_editable_part()]
 )
 
 const master = create_compartment(
@@ -33,7 +35,7 @@ export default function App() {
         // <div className="app">
         // </div>
         <div>
-            <UniversalView node={master_val} extra_components={(node) => (
+            <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={(node) => (
                 <SplitGrabControls on_split={(dir, append) => (
                     master_set((old) => split_node(old, node.id, dir, append, factory))
                 )} />

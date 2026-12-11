@@ -9,7 +9,8 @@ const C_PART = ["part"]
 
 
 type Props = {
-    node: Node
+    node: Node,
+    className?: string
 };
 
 export function extract_props(node: Node, extra_classes: string[] = [], extra_styles: React.CSSProperties = {}) {
@@ -53,20 +54,20 @@ export function PartView({node}: Props) {
 
 type ExtraComponents = (node: Compartment) => React.ReactNode;
 
-export function UniversalView({node, extra_components}: {node: Node, extra_components: ExtraComponents}) {
+export function UniversalView({node, extra_components, className}: {className?: string, node: Node, extra_components?: ExtraComponents}) {
     return node.type === "part" ? (
-        <PartView node={node} />
+        <PartView className={className} node={node} />
     ) : (
-        <CompartmentsView node={node} extra_components={extra_components} />
+        <CompartmentsView className={className} node={node} extra_components={extra_components} />
     )
 }
 
 
-export function CompartmentsView({node, extra_components}: {node: Compartment, extra_components: ExtraComponents}) {
+export function CompartmentsView({node, className, extra_components}: {className?: string, node: Compartment, extra_components?: ExtraComponents}) {
     return (
-        <div {...extract_props(node, [...C_COMPARTMENT, node.direction, node.type], size_vars(node))}>
+        <div {...extract_props(node, [...C_COMPARTMENT, node.direction, node.type, ...(className ? className.split(" ") : [""])], size_vars(node))}>
             {node.children.map((child) => (
-                <UniversalView key={child.id} node={child} extra_components={extra_components} />
+                <UniversalView className={className} key={child.id} node={child} extra_components={extra_components} />
             ))}
             
             {node.type === "branch" && node.children.length === 0 && extra_components?.(node)}

@@ -1,0 +1,18 @@
+
+.control {
+    display: flex;
+}
+
+.control.left, .control.right {
+    flex-direction: column;
+}
+.control.top, .control.bottom {
+    flex-direction: row;
+}
+
+.controlswrap {
+    display: none;
+}
+.editwrap:hover > .controlswrap {
+    display: block;
+}
