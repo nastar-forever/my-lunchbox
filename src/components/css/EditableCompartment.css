@@ -17,27 +17,38 @@
     display: flex;
 }
 
-.control.left, .control.right {
+.delete.control {
+    position: absolute;
+    /* transform: translate(0, -50%); */
+    left: 0.5rem;
+    top: 1rem;
+}
+
+.grab:disabled {
+    display: none;
+}
+
+.side.left, .side.right {
     transform: translate(0 -50%);
     flex-direction: column;
 }
-.control.left {
+.side.left {
     left: 0.5rem;
     top: 50%;
 }
-.control.right {
+.side.right {
     right: 0.5rem;
     top: 50%;
 }
 
-.control.bottom, .control.top {
+.side.bottom, .side.top {
     transform: translate(-50%);
 }
-.control.bottom {
+.side.bottom {
     bottom: 1rem;
     left: 50%;
 }
-.control.top {
+.side.top {
     top: 1rem;
     left: 50%;
 }

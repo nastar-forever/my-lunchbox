@@ -83,6 +83,67 @@ export function create_compartment(
 }
 
 
+export function size_of(id: string): DOMRect|undefined {
+    const el = document.querySelector(`[data-id="${id}]`) // Yeah, TS stores id in data.
+    return el?.getBoundingClientRect();
+}
+
+
+export interface Edge {
+    parent: Compartment;
+    node: Node;
+    neighbour: Node;
+};
+
+export function find_edge(
+    root: Compartment,
+    id: string,
+    dir: Direction,
+    at_after: boolean
+): Edge|null {
+    const path = find_path(root, id) ?? [];
+
+    for (let i = path.length - 1; i > 0; i--) {
+        const parent = path[i - 1] as Compartment;
+        if (parent.direction !== dir) continue;
+
+        const idx = parent.children.indexOf(path[i]);
+        const neighbour = parent.children[idx + (at_after ? 1 : -1)];
+        if (neighbour) return {parent, node: path[i], neighbour: neighbour};
+    }
+
+    return null;
+}
+
+
+export function find_path(node: Node, id: string): Node[] | null {
+    if (node.id === id) return [node];
+    if (node.type === "part") return null;
+
+    for (const child of node.children) {
+        const path = find_path(child, id);
+        if (path) return [node, ...path];
+    }
+
+    return null;
+}
+
+
+export function find_parent(node: Compartment, id: string): Compartment | null {
+    const in_self = node.children.find((child) => child.id === id);
+    if (in_self) return node;
+
+    for (const child of node.children) {
+        if (child.type === "part") continue;
+        
+        const found = find_parent(child, id);
+        if (found) return found;
+    }
+
+    return null;
+}
+
+
 export function map_node(
     node: Node,
     id: string,
@@ -117,16 +178,16 @@ export function split_node(
     parent: Compartment,
     id: string,
     dir: Direction,
-    append: boolean,
+    at_after: boolean,
     factory: () => Part
 ): Compartment {
     const children = parent.children.flatMap((child): Children => {
         if (child.id !== id) {
-            return [child.type === "part" ? child : split_node(child, id, dir, append, factory)]; // Recursive
+            return [child.type === "part" ? child : split_node(child, id, dir, at_after, factory)]; // Recursive
         }
 
         const s = dir === "row" ? "size_w" : "size_h";
-        const pair = (a: Node, b: Node) => append ? [a, b] : [b, a];
+        const pair = (a: Node, b: Node) => at_after ? [a, b] : [b, a];
 
         if (dir === parent.direction) {
             const half = child[s] / 2;
@@ -145,6 +206,55 @@ export function split_node(
                 pair({...child, ...halves}, {...factory(), ...halves})
             )];
     });
+
+    return {...parent, children};
+}
+
+
+export function merge_nodes(
+    parent: Compartment,
+    del_id: string,
+    stay_id?: string
+): Compartment {
+    if (stay_id === undefined) {
+        const owner = find_parent(parent, del_id);
+        if (!owner || owner.children.length < 2) return parent;
+
+        const del_idx = owner.children.findIndex((child) => child.id === del_id);
+        stay_id = owner.children[del_idx ? del_idx - 1 : 1].id;
+    }
+
+    const stay = parent.children.find((child) => child.id === stay_id);
+    const del = parent.children.find((child) => child.id === del_id);
+
+    if (stay && del && stay !== del) {
+        const s = parent.direction === "row" ? "size_w" : "size_h";
+        const children = parent.children.filter(
+            (child) => child !== del
+        ).map(
+            (child) => child === stay ? {
+                ...child,
+                [s]: stay[s] + del[s]
+            } : child
+        );
+
+        return {...parent, children};
+    }
+
+    const children = parent.children.map((child) => {
+        if (child.type === "part") return child;
+        const merged = merge_nodes(child, del_id, stay_id);
+
+        if (child.children.length > 1 && merged.children.length === 1) {
+            return {
+                ...merged.children[0],
+                size_w: child.size_w,
+                size_h: child.size_h
+            };
+        }
+
+        return merged;
+    })
 
     return {...parent, children};
 }

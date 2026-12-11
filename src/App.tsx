@@ -1,17 +1,9 @@
 // import { useState } from "react";
 import { UniversalView } from "./components/Compartments";
-import { create_compartment, split_node } from "./components/components";
+import { create_compartment, merge_nodes, split_node, type Compartment } from "./components/components";
 import "./App.css";
 import { useState } from "react";
-import { SplitGrabControls, create_editable_part, EDIT_WRAP_CLASS } from "./components/EditableCompartment";
-
-function factory() {
-    return create_compartment(
-        100, 20,
-        "row",
-        [create_editable_part()]
-    );
-}
+import { EditControls, create_editable_part, EDIT_WRAP_CLASS } from "./components/EditableCompartment";
 
 const child = create_compartment(
     100, 50,
@@ -35,11 +27,15 @@ export default function App() {
         // <div className="app">
         // </div>
         <div>
-            <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={(node) => (
-                <SplitGrabControls on_split={(dir, append) => (
-                    master_set((old) => split_node(old, node.id, dir, append, factory))
+            <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={
+                (node) => (
+                    <EditControls root={master_val} node={node} on_split={(dir, append) => (
+                        master_set((old) => split_node(old, node.id, dir, append, create_editable_part))
+
+                    )} on_delete={() => (
+                        master_set((old) => merge_nodes(old, node.id))
+                    )} />
                 )} />
-            )} />
         </div>
     )
 }
