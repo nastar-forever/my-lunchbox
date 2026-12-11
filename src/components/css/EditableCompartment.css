@@ -1,18 +1,43 @@
-
-.control {
-    display: flex;
-}
-
-.control.left, .control.right {
-    flex-direction: column;
-}
-.control.top, .control.bottom {
-    flex-direction: row;
+.editwrap {
+    position: relative;
 }
 
 .controlswrap {
     display: none;
+    position: absolute;
+    inset: 0;
 }
+
 .editwrap:hover > .controlswrap {
     display: block;
+}
+
+.control {
+    position: absolute;
+    display: flex;
+}
+
+.control.left, .control.right {
+    transform: translate(0 -50%);
+    flex-direction: column;
+}
+.control.left {
+    left: 0.5rem;
+    top: 50%;
+}
+.control.right {
+    right: 0.5rem;
+    top: 50%;
+}
+
+.control.bottom, .control.top {
+    transform: translate(-50%);
+}
+.control.bottom {
+    bottom: 1rem;
+    left: 50%;
+}
+.control.top {
+    top: 1rem;
+    left: 50%;
 }

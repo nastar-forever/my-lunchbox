@@ -41,36 +41,50 @@ export function ColumnCompartments({node}: Props) {
     return <CompartmentsView node={node} />
 }
 
-export function PartView({node}: Props) {
+
+type ExtraComponents = {
+    extra_components?: (node: Node) => React.ReactNode
+};
+
+
+export function PartView({node, className, extra_components}: Props & ExtraComponents) {
     if (node.type !== "part") return null;
+    const classes = className ? [...C_PART, className] : C_PART;
 
     return (
-        <div {...extract_props(node, C_PART, size_vars(node))}>
+        <div {...extract_props(node, classes, size_vars(node))}>
             {node.content}
+            {extra_components?.(node)}
         </div>
     );
 }
 
-
-type ExtraComponents = (node: Compartment) => React.ReactNode;
-
-export function UniversalView({node, extra_components, className}: {className?: string, node: Node, extra_components?: ExtraComponents}) {
+export function UniversalView({node, extra_components, className}: Props & ExtraComponents) {
     return node.type === "part" ? (
-        <PartView className={className} node={node} />
+        <PartView className={className} node={node} extra_components={extra_components} />
     ) : (
         <CompartmentsView className={className} node={node} extra_components={extra_components} />
     )
 }
 
 
-export function CompartmentsView({node, className, extra_components}: {className?: string, node: Compartment, extra_components?: ExtraComponents}) {
+export function CompartmentsView({node, className, extra_components}: Props & ExtraComponents & {node: Compartment}) {
+    const ext_classes = className ? className.split(" ") : [""];
+
     return (
-        <div {...extract_props(node, [...C_COMPARTMENT, node.direction, node.type, ...(className ? className.split(" ") : [""])], size_vars(node))}>
+        <div {
+            ...extract_props(
+                node, 
+                [...C_COMPARTMENT, node.direction, node.type, ...ext_classes],
+                size_vars(node)
+            )
+        }>
+
             {node.children.map((child) => (
                 <UniversalView className={className} key={child.id} node={child} extra_components={extra_components} />
             ))}
             
-            {node.type === "branch" && node.children.length === 0 && extra_components?.(node)}
+            {/* {node.type === "branch" && node.children.length === 0 && extra_components?.(node)} */}
         </div>
     )
 }
