@@ -19,7 +19,9 @@ export function extract_props(node: Node, extra_classes: string[] = [], extra_st
         style: {
             ...Object.fromEntries(Object.entries(node.vars).map(([key, val]) => [`--${key}`, val])),
             ...extra_styles
-        } as React.CSSProperties
+        } as React.CSSProperties,
+        
+        "data-id": node.id
     };
 }
 

@@ -84,7 +84,8 @@ export function create_compartment(
 
 
 export function size_of(id: string): DOMRect|undefined {
-    const el = document.querySelector(`[data-id="${id}]`) // Yeah, TS stores id in data.
+    const el = document.querySelector(`[data-id="${id}"]`);
+    // console.log(id, el);
     return el?.getBoundingClientRect();
 }
 
@@ -255,6 +256,40 @@ export function merge_nodes(
 
         return merged;
     })
+
+    return {...parent, children};
+}
+
+
+export function resize_pair(
+    parent: Compartment,
+    a_id: string,
+    b_id: string,
+    new_a_por: number
+): Compartment {
+    const a = parent.children.find((child) => child.id === a_id);
+    const b = parent.children.find((child) => child.id === b_id);
+
+    if (a && b && a !== b) {
+        const s = parent.direction === "row" ? "size_w" : "size_h";
+        const total = a[s] + b[s];
+
+        if (new_a_por <= 0 || new_a_por >= total) {
+            throw new Error("Non-standard portion allocation while resizing");
+        }
+
+        const children = parent.children.map((child) => (
+            child.id === a.id ? {...child, [s]: new_a_por} :
+            child.id === b.id ? {...child, [s]: total - new_a_por} :
+            child
+        ));
+
+        return {...parent, children};
+    }
+
+    const children = parent.children.map((child) => (
+        child.type === "part" ? child : resize_pair(child, a_id, b_id, new_a_por)
+    ));
 
     return {...parent, children};
 }
