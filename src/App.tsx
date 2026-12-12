@@ -1,9 +1,10 @@
 // import { useState } from "react";
 import { UniversalView } from "./components/Compartments";
-import { create_compartment, merge_nodes, resize_pair, split_node, type Edge } from "./components/components";
+import { create_compartment, DEFAULT_BOUNDS, merge_nodes, resize_pair, split_node, type Edge, type EditMenu } from "./components/components";
 import "./App.css";
 import { useState } from "react";
-import { EditControls, create_editable_part, EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/EditableCompartment";
+import { CompartmentEditControls, EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/EditableCompartment";
+import { create_editable_part } from "./components/EditablePart";
 
 const child = create_compartment(
     100, 50,
@@ -18,6 +19,46 @@ const master = create_compartment(
     [],
     "master"
 )
+
+
+const TEST_EDIT_MENU: EditMenu = {
+    part_type: "text",
+    part_settings: [
+        {
+            title: "Lorem ipsum",
+            type: "integer",
+            value: 1,
+            bound: DEFAULT_BOUNDS.integer
+        },
+        {
+            title: "Dolor sit amet",
+            type: "decimal",
+            value: 0.3,
+            bound: DEFAULT_BOUNDS.decimal
+        },
+        {
+            title: "IDK #1",
+            type: "text",
+            value: "hello world!",
+            bound: DEFAULT_BOUNDS.text
+        },
+        {
+            title: "IDK #2",
+            type: "dropbox",
+            value: 0,
+            options: ["OPT 1", "OPT 2", "OPT 3"],
+            bound: DEFAULT_BOUNDS.dropbox
+        },
+        {
+            title: "IDK #3",
+            type: "toggle",
+            value: false,
+            bound: DEFAULT_BOUNDS.toggle
+        }
+    ],
+
+    filter_settings: []
+}
 
 
 export default function App() {
@@ -49,12 +90,13 @@ export default function App() {
         <div>
             <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={
                 (node) => (
-                    <EditControls root={master_val} node={node} on_split={(dir, append) => (
-                        master_set((old) => split_node(old, node.id, dir, append, create_editable_part))
-
-                    )} on_delete={() => (
-                        master_set((old) => merge_nodes(old, node.id))
-                    )} on_grab={on_grab}/>
+                    <CompartmentEditControls root={master_val} node={node}
+                        on_split={(dir, append) => (
+                            master_set((old) => split_node(old, node.id, dir, append, create_editable_part))
+                        )} on_delete={() => (
+                            master_set((old) => merge_nodes(old, node.id))
+                        )} on_grab={on_grab}
+                    />
                 )} />
         </div>
     )

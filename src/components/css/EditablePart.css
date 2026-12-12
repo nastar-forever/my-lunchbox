@@ -1,0 +1,9 @@
+.editpart {
+    display: none;
+    top: 50%;
+    left: 50%;
+}
+
+.editwrap:hover > .editpart {
+    display: block;
+}

@@ -1,12 +1,15 @@
+import type React from "react";
 import { z } from "zod"
 
+
+///////////////////////// EDITABLE COMPARTMENTS
 export const Schema_Part = z.object({
     id: z.string(),
     type: z.literal("part"),
     size_w: z.number(),
     size_h: z.number(),
     classes: z.array(z.string()),
-    content: z.string(),
+    content: z.custom<React.ReactNode>(),
     vars: z.record(z.string(), z.string()) // CSS variables
 })
 
@@ -52,7 +55,7 @@ export function validate_children_alloc(
 export function create_part(
     size_w: number,
     size_h: number,
-    content: string = "",
+    content: React.ReactNode = "",
     classes: string[] = [],
     vars: Record<string, string> = {},
     id?: string
@@ -293,3 +296,106 @@ export function resize_pair(
 
     return {...parent, children};
 }
+
+
+
+///////////////////////// EDITABLE PART
+export type EditablePartCatalog =
+"text"|"image";
+
+export interface EditMenuValues {
+    integer: number;
+    decimal: number;
+    text: string;
+    dropbox: number;
+    toggle: boolean;
+    color: [number, number, number];
+};
+
+export type EditMenuRowTypes = keyof EditMenuValues;
+export interface EditMenuRowBoundResult<T> {
+    new_value: T | null;
+    message: string;
+}
+
+export type EditMenuRowBound<T> = (original: T) => EditMenuRowBoundResult<T>;
+export type EditMenuSettings = {
+    [K in EditMenuRowTypes]: {
+        type: K;
+        title: string;
+        value: EditMenuValues[K];
+        bound: EditMenuRowBound<EditMenuValues[K]>;
+    } & (K extends "dropbox" ? {options: string[]} : unknown)
+}[EditMenuRowTypes];
+
+
+export type EditMenuFilter = {
+    settings: EditMenuSettings[];
+    change: (node: React.ReactNode, settings: EditMenuSettings[]) => React.ReactNode;
+}
+
+export interface EditMenu {
+    part_type: EditablePartCatalog;
+    part_settings: EditMenuSettings[];
+    filter_settings: EditMenuFilter[];
+};
+
+
+//// DEFAULT BOUNDS
+type Values = EditMenuValues;
+type Result<K extends EditMenuRowTypes> = EditMenuRowBoundResult<Values[K]>
+
+function accept<T>(value: T): EditMenuRowBoundResult<T> {
+    return { new_value: value, message: "" };
+}
+
+function adjust<T>(value: T, message: string): EditMenuRowBoundResult<T> {
+    return { new_value: value, message };
+}
+
+function reject(message: string): EditMenuRowBoundResult<never> {
+    return { new_value: null, message };
+}
+
+
+function bound_integer(value: number): Result<"integer"> {
+    if (!Number.isFinite(value)) return reject("Not a number");
+    if (!Number.isInteger(value)) return adjust(Math.round(value), "Rounded to an integer");
+    return accept(value);
+}
+
+function bound_decimal(value: number): Result<"decimal"> {
+    if (!Number.isFinite(value)) return reject("Not a number");
+    return accept(value);
+}
+
+export function dropbox_bound(option_count: number): EditMenuRowBound<number> {
+    return (index) => {
+        const is_valid = Number.isInteger(index) && index >= 0 && index < option_count;
+        return is_valid ? accept(index) : reject("Invalid option");
+    };
+}
+
+function clamp_channel(channel: number): number {
+    const rounded = Math.round(channel);
+    return Math.min(255, Math.max(0, rounded));
+}
+
+function bound_color(color: Values["color"]): Result<"color"> {
+    if (!color.every(Number.isFinite)) return reject("Invalid color");
+
+    const [r, g, b] = color;
+    const clamped: Values["color"] = [clamp_channel(r), clamp_channel(g), clamp_channel(b)];
+    const changed = clamped.some((channel, i) => channel !== color[i]);
+
+    return changed ? adjust(clamped, "Clamped to 0-255") : accept(color);
+}
+
+export const DEFAULT_BOUNDS: { [K in EditMenuRowTypes]: EditMenuRowBound<Values[K]> } = {
+    integer: bound_integer,
+    decimal: bound_decimal,
+    text:    accept,
+    dropbox: dropbox_bound(Infinity), // pass options.length for a real upper limit
+    toggle:  accept,
+    color:   bound_color,
+};

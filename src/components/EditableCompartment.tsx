@@ -1,18 +1,11 @@
 import "../index.css";
 import "./css/EditableCompartment.css";
 
-import {create_part, find_edge, size_of, type Compartment, type Direction, type Edge, type Node, type Part} from "./components";
+import { find_edge, size_of, type Compartment, type Direction, type Edge, type Node} from "./components";
 import { clamp } from "./helpers";
 // import {PartView} from "./Compartments";
 
 export const EDIT_WRAP_CLASS = "editwrap"
-
-export function create_editable_part(): Part {
-    return create_part(
-        100, 100,
-        "", ["editable"]
-    )
-}
 
 export interface ResizeProfile {
     a_id: string,
@@ -77,7 +70,7 @@ interface Props {
     ) => void;
 }
 
-export function EditControls(props: Props) {
+export function CompartmentEditControls(props: Props) {
     const left_edge = find_edge(props.root, props.node.id, "row", false);
     const right_edge = find_edge(props.root, props.node.id, "row", true);
     const top_edge = find_edge(props.root, props.node.id, "column", false);
