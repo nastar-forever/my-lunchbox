@@ -1,0 +1,32 @@
+.lunchbox {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.trueroot {
+    display: flex;
+    flex-direction: column;
+}
+
+.apptitle {
+    align-self: center;
+}
+
+.page {
+    height: 100vh;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.apptitle {
+    font-family: "Fredoka";
+    font-weight: bolder;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}

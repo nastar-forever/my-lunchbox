@@ -4,6 +4,11 @@ import { z } from "zod"
 
 ///////////////////////// EDITABLE COMPARTMENTS
 export const ALIGNS = ["left", "center", "right"] as const;
+export const JUSTIFY = ["top", "middle", "bottom"] as const;
+export const FONTS = [
+    "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
+    "Kodchasan", "Sniglet", "Comfortaa"
+]
 
 export const Schema_PartContent = z.discriminatedUnion("type", [
     z.object({
@@ -16,12 +21,18 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
         font_size: z.number(),
         bold: z.boolean(),
         italic: z.boolean(),
-        align: z.number().int() // INDEX TO ALIGNS
+        align: z.number().int(), // INDEX TO ALIGNS
+        justify: z.number().int(),
+        padding: z.number(),
+        font: z.number().int()
     }),
 
     z.object({
         type: z.literal("image"),
-        src: z.string()
+        src: z.string(),
+        scale: z.number(),
+        align: z.number().int(),
+        justify: z.number().int()
     })
 ])
 
@@ -460,14 +471,17 @@ export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<Conte
             title: "Text",
             type: "text",
             bound: DEFAULT_BOUNDS.text
-        },
-        {
+        }, {
             key: "font_size",
             title: "Font size",
             type: "integer",
             bound: DEFAULT_BOUNDS.integer
-        },
-        {
+        }, {
+            key: "padding",
+            title: "Padding (rem)",
+            type: "integer",
+            bound: DEFAULT_BOUNDS.integer
+        }, {
             key: "bold",
             title: "Bold",
             type: "toggle",
@@ -483,6 +497,18 @@ export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<Conte
             type: "dropdown",
             options: [...ALIGNS],
             bound: dropdown_bound(ALIGNS.length)
+        }, {
+            key: "justify",
+            title: "",
+            type: "dropdown",
+            options: [...JUSTIFY],
+            bound: dropdown_bound(JUSTIFY.length)
+        }, {
+            key: "font",
+            title: "Font Family",
+            type: "dropdown",
+            options: [...FONTS],
+            bound: dropdown_bound(FONTS.length)
         }
     ],
     image: [
@@ -491,6 +517,23 @@ export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<Conte
             title: "Image URL",
             type: "text",
             bound: DEFAULT_BOUNDS.text
+        }, {
+            key: "scale",
+            title: "Scale",
+            type: "decimal",
+            bound: DEFAULT_BOUNDS.decimal
+        }, {
+            key: "align",
+            title: "Alignment",
+            type: "dropdown",
+            options: [...ALIGNS],
+            bound: dropdown_bound(ALIGNS.length)
+        }, {
+            key: "justify",
+            title: "",
+            type: "dropdown",
+            options: [...JUSTIFY],
+            bound: dropdown_bound(JUSTIFY.length)
         }
     ]
 };
@@ -502,14 +545,20 @@ export const DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} = {
     },
     text: {
         type: "text",
-        text: "Hello world!",
+        text: "Text here",
         font_size: 16,
         bold: false,
         italic: false,
-        align: 0
+        align: 0,
+        justify: 0,
+        font: 0,
+        padding: 2
     },
     image: {
         type: "image",
-        src: ""
+        src: "",
+        scale: 1,
+        justify: 1,
+        align: 1
     }
 }

@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { create_compartment, map_node, merge_nodes, resize_pair, split_node, type Compartment, type Edge, type PartContent } from "./components/components";
+import { useState, type CSSProperties } from "react";
+import { type Node, create_compartment, map_node, merge_nodes, resize_pair, split_node, type Compartment, type Edge, type PartContent } from "./components/components";
 import { UniversalView } from "./components/Compartments";
 import { create_editable_part, EDIT_WRAP_CLASS, PartEditControls } from "./components/EditablePart";
 import { calc_new_a_portion, CompartmentEditControls, create_resize_profile } from "./components/EditableCompartment";
+
+import "./App.css";
+import "./index.css";
 
 const child = create_compartment(
     100, 50,
@@ -58,46 +61,70 @@ export default function App() {
         window.addEventListener("pointerup", on_release);
     }
 
+    function LunchboxExtraComponents(node: Node) {
+        return (<>
+            <CompartmentEditControls
+                root={master_val}
+                node={node}
+
+                on_split={(dir, at_after) => {
+                    master_set((old) => (
+                        split_node(
+                            old,
+                            node.id,
+                            dir,
+                            at_after,
+                            create_editable_part
+                        )
+                    ))
+                }}
+
+                on_delete={() => (
+                    master_set((old) => merge_nodes(old, node.id))
+                )}
+
+                on_grab={on_grab}
+            />
+
+            {node.type === "part" && (
+                <PartEditControls
+                    content={node.content}
+                    on_change={(content) => set_content(node.id, content)}
+                />)}
+        </>)
+    }
 
     return (
-        <>
-            <UniversalView
-                className={EDIT_WRAP_CLASS}
-                node={master_val}
+        <div>
+            <div className="page">
+                <div className="apptitle">
+                    <div style={{fontWeight: "normal"}}>Oh, Hello there!</div>
+                    <div style={{fontSize: "4rem", fontWeight: "normal"}}>
+                        Want to create your {" "}
+                        <span style={{fontSize: "5rem", fontFamily:"'Sour Gummy', 'sans-serif'"} as CSSProperties}>Lunchbox?</span>
+                    </div>
 
-                extra_components={(node) => (
-                    <>
-                        <CompartmentEditControls
-                            root={master_val}
-                            node={node}
+                    <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
+                        <p>
+                            A 'blog'-making website inspired by lunchbox and literal 'bento'.
+                        </p>
+                        <div>
+                            It's still heavily WIP. But hey, you can <a href="#try-lunchbox">try</a>.
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                            on_split={(dir, at_after) => {
-                                master_set((old) => (
-                                    split_node(
-                                        old,
-                                        node.id,
-                                        dir,
-                                        at_after,
-                                        create_editable_part
-                                    )
-                                ))
-                            }}
+            <div className="page" id="try-lunchbox">
+                <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
+                    <UniversalView
+                        className={EDIT_WRAP_CLASS}
+                        node={master_val}
 
-                            on_delete={() => (
-                                master_set((old) => merge_nodes(old, node.id))
-                            )}
-
-                            on_grab={on_grab}
-                        />
-
-                        {node.type === "part" && (
-                            <PartEditControls
-                                content={node.content}
-                                on_change={(content) => set_content(node.id, content)}
-                            />
-                        )}
-                    </>
-                )} />
-        </>
+                        extra_components={LunchboxExtraComponents}
+                    />
+                </div>
+            </div>
+        </div>
     )
 }

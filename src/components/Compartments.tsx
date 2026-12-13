@@ -1,4 +1,4 @@
-import { ALIGNS, type Compartment, type Node, type PartContent } from "./components";
+import { ALIGNS, FONTS, JUSTIFY, type Compartment, type Node, type PartContent } from "./components";
 
 import "../index.css";
 import "./css/Compartments.css";
@@ -49,6 +49,11 @@ type ExtraComponents = {
 };
 
 
+const JUSTIFY_MAP = [
+    "flex-start", "center", "flex-end",
+
+]
+
 export function PartContentView({content}: {content: PartContent}) {
     switch (content.type) {
         case "empty":
@@ -56,21 +61,43 @@ export function PartContentView({content}: {content: PartContent}) {
         
         case "text":
             return (
-                <span style={{
+                <div style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: JUSTIFY_MAP[content.justify],
+                    padding: content.padding + "rem",
+                    paddingTop: content.padding + "rem",
+                    paddingBottom: content.padding + "rem",
+                    boxSizing: "border-box",
                     width: "100%",
-                    fontSize: content.font_size,
-                    fontWeight: content.bold ? "bold" : "normal",
-                    fontStyle: content.italic ? "italic" : "normal",
-                    textAlign: ALIGNS[content.align]
-                }}>{content.text}</span>
+                    height: "100%"
+                }}>
+                    <span style={{
+                        width: "100%",
+                        fontSize: content.font_size,
+                        fontWeight: content.bold ? "bold" : "normal",
+                        fontStyle: content.italic ? "italic" : "normal",
+                        fontFamily: FONTS[content.font],
+                        textAlign: ALIGNS[content.align],
+                        translate: "0 calc(var(--lunchbox-depth) / 2)"
+                    }}>{content.text}</span>
+                </div>
             )
         
         case "image":
             return content.src ? (
-                <img src={content.src} alt="" style={{
-                    maxWidth: "100%",
-                    maxHeight: "100%"
-                }} />
+                <div className="image-wrapper" style={{
+                    display:"flex",
+                    flexDirection:"column",
+                    justifyContent: JUSTIFY_MAP[content.justify],
+                    alignItems: JUSTIFY_MAP[content.align]
+                }}>
+                    <img src={content.src} alt="" style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        scale: content.scale
+                    }} />
+                </div>
             ) : null
     }
 }
