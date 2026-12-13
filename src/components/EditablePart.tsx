@@ -1,5 +1,5 @@
 import React, { useState, type CSSProperties } from "react";
-import { create_part, type EditMenu, type EditMenuSetting, type EditMenuValues, type Part } from "./components";
+import { create_part, DEFAULT_SETTINGS, SETTING_DEFINITIONS, type EditMenuSetting, type EditMenuSettingBound, type EditMenuSettingTypes, type EditMenuValues, type Part, type PartContent } from "./components";
 import "./css/EditableCompartment.css";
 import "./css/EditablePart.css";
 
@@ -9,6 +9,7 @@ interface PartCreatorProps {
     className?: string;
     style?: CSSProperties;
 };
+
 export function PartCreator(props: PartCreatorProps) {
     return (
         <form onSubmit={
@@ -23,7 +24,7 @@ export function PartCreator(props: PartCreatorProps) {
 
                 <select id="part-type" name="part_type" required>
                     <option value="text">Text</option>
-                    <option value="image">Image</option>
+                    {/* <option value="image">Image</option> */}
                 </select>
 
             </div>
@@ -35,22 +36,29 @@ export function PartCreator(props: PartCreatorProps) {
 
 
 interface PartEditControlsProps {
-    on_create?: (event: React.PointerEvent<HTMLButtonElement>) => void;
-    on_delete?: (event: React.PointerEvent<HTMLButtonElement>) => void;
-}
-export function PartEditControls(props: PartEditControlsProps = {}) {
+    content: PartContent;
+    on_change: (content: PartContent) => void;
+    className?: string;
+};
+
+export function PartEditControls(props: PartEditControlsProps) {
     return (
-        <div className="editpart">
-            <button className="control" onPointerDown={(e) => {props.on_create?.(e)}}>+</button>
-            <button className="control" disabled={true} onPointerDown={(e) => {props.on_delete?.(e)}}>Delete</button>
-        </div>
-    );
+        <div className={"editpart " + props.className}>{
+            props.content.type === "empty" ? (
+                <>
+                    <button onClick={() => props.on_change(DEFAULT_SETTINGS.text)}>+ Text</button>
+                    <button onClick={() => props.on_change(DEFAULT_SETTINGS.image)}>+ Image</button>
+                </>
+            ) : (
+                <EditMenuView content={props.content} on_change={props.on_change}></EditMenuView>
+            )
+        }</div>
+    )
 }
 
-export function create_editable_part(props?: PartEditControlsProps): Part {
+export function create_editable_part(content?: PartContent): Part {
     return create_part(
-        100, 100,
-        PartEditControls(props), ["editable"]
+        100, 100, content ?? DEFAULT_SETTINGS.empty, ["editable"]
     )
 }
 
@@ -58,7 +66,7 @@ export function create_editable_part(props?: PartEditControlsProps): Part {
 interface InteractorProps {
     state: EditMenuSetting,
     setter: React.Dispatch<React.SetStateAction<EditMenuSetting>>,
-    className: string
+    className?: string
 };
 
 type Interactor = (props: InteractorProps) => React.ReactNode;
@@ -120,20 +128,64 @@ export function EditMenuSettingView({row}: {row: EditMenuSetting}) {
 
 
 interface EditMenuProps {
-    menu: EditMenu;
+    content: PartContent;
+    on_change: (content: PartContent) => void;
     className?: string;
 };
 
-export function EditMenuView({menu, className}: EditMenuProps) {
-    return (
-        <div className={"editmenu-view " + className}>
-            <span>{menu.part_type}</span>
+export function EditMenuView({className, content, on_change}: EditMenuProps) {
+    const values = content as Record<string, any>;
+    
+    const defs = SETTING_DEFINITIONS[content.type] as {
+        key: string;
+        title: string;
+        type: EditMenuSettingTypes;
+        bound: EditMenuSettingBound<any>;
+        options?: string[];
+    }[];
 
-            <div className="editmenu-setting-view">
-                {menu.part_settings.map((ps) => (
-                    <EditMenuSettingView row={ps} />
-                ))}
-            </div>
-        </div>
-    );
+    return (
+        <div className={className}>{
+            defs.map((def) => {
+                const value = values[def.key];
+
+                const set = (raw: unknown) => {
+                    const {new_value} = def.bound(raw);
+                    if (new_value !== null) {
+                        on_change({...content, [def.key]: new_value} as PartContent);
+                    }
+                }    
+                
+                let input: React.ReactNode = null;
+                switch (def.type) {
+                    case "toggle":
+                        input = <input type="checkbox" checked={value} onChange={(e) => {set(e.target.checked)}} />;
+                        break;
+
+                    case "dropdown":
+                        input = (
+                            <select value={value} onChange={(e) => {set(Number(e.target.value))}}>{
+                                def.options?.map((opt, index) => <option key={opt} value={index}>{opt}</option>)
+                            }</select>
+                        );
+                        break;
+
+                    case "integer":
+                        // Handle just like decimal
+                    case "decimal":
+                        input = <input type="number" value={value} onChange={(e) => set(Number(e.target.value))} />;
+                        break;
+                    
+                    case "text":
+                        input = <input type="text" value={value} onChange={(e) => set(e.target.value)} />
+                        break;
+                    
+                    case "color":
+                        break; // WIP; prolly next week
+                }
+
+                return <label key={def.key}>{def.title}{input}</label>;
+            })
+        }</div>
+    )
 }

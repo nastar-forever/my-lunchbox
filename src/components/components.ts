@@ -3,13 +3,35 @@ import { z } from "zod"
 
 
 ///////////////////////// EDITABLE COMPARTMENTS
+export const ALIGNS = ["left", "center", "right"] as const;
+
+export const Schema_PartContent = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("empty")
+    }),
+
+    z.object({
+        type: z.literal("text"),
+        text: z.string(),
+        font_size: z.number(),
+        bold: z.boolean(),
+        italic: z.boolean(),
+        align: z.number().int() // INDEX TO ALIGNS
+    }),
+
+    z.object({
+        type: z.literal("image"),
+        src: z.string()
+    })
+])
+
 export const Schema_Part = z.object({
     id: z.string(),
     type: z.literal("part"),
     size_w: z.number(),
     size_h: z.number(),
     classes: z.array(z.string()),
-    content: z.custom<React.ReactNode>(),
+    content: Schema_PartContent,
     vars: z.record(z.string(), z.string()) // CSS variables
 })
 
@@ -26,11 +48,13 @@ export const Schema_Compartment = z.object({
 
 export const Schema_Children = z.array(z.union([Schema_Compartment, Schema_Part]));
 
+export type PartContent = z.infer<typeof Schema_PartContent>;
 export type Part = z.infer<typeof Schema_Part>;
 export type Compartment = z.infer<typeof Schema_Compartment>;
 export type Children = z.infer<typeof Schema_Children>;
 export type Node = Compartment | Part;
 export type Direction = "column"|"row";
+
 
 
 export function validate_children_alloc(
@@ -55,7 +79,7 @@ export function validate_children_alloc(
 export function create_part(
     size_w: number,
     size_h: number,
-    content: React.ReactNode = "",
+    content: PartContent = {type: "empty"},
     classes: string[] = [],
     vars: Record<string, string> = {},
     id?: string
@@ -325,7 +349,7 @@ export type EditMenuSetting = {
         title: string;
         value: EditMenuValues[K];
         bound: EditMenuSettingBound<EditMenuValues[K]>;
-    } & (K extends "dropdown" ? {options: Record<string, string>} : unknown)
+    } & (K extends "dropdown" ? {options: string[]} : unknown)
 }[EditMenuSettingTypes];
 
 
@@ -339,6 +363,25 @@ export interface EditMenu {
     part_settings: EditMenuSetting[];
     filter_settings: EditMenuFilter[];
 };
+
+
+type ContentOf<K> = Extract<PartContent, {type: K}>;
+type Keys<C> = Exclude<keyof C, "type">;
+
+type SettingsDef<C> = {
+    [P in Keys<C>]: {
+        key: P;
+        title: string;
+        type: EditMenuSettingTypes;
+        bound: EditMenuSettingBound<C[P]>;
+    } & (
+        | {type: Exclude<EditMenuSettingTypes, "dropbox">}
+        | {
+            type: "dropdown";
+            options: string[]
+        }
+    )
+}[Keys<C>];
 
 
 //// DEFAULT BOUNDS
@@ -399,3 +442,66 @@ export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound
     toggle:  accept,
     color:   bound_color,
 };
+
+
+export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<ContentOf<K>>[]} = {
+    empty: [],
+    text: [
+        {
+            key: "text",
+            title: "Text",
+            type: "text",
+            bound: DEFAULT_BOUNDS.text
+        },
+        {
+            key: "font_size",
+            title: "Font size",
+            type: "integer",
+            bound: DEFAULT_BOUNDS.integer
+        },
+        {
+            key: "bold",
+            title: "Bold",
+            type: "toggle",
+            bound: DEFAULT_BOUNDS.toggle
+        }, {
+            key: "italic",
+            title: "Italic",
+            type: "toggle",
+            bound: DEFAULT_BOUNDS.toggle
+        }, {
+            key: "align",
+            title: "Alignment",
+            type: "dropdown",
+            options: [...ALIGNS],
+            bound: dropdown_bound(ALIGNS.length)
+        }
+    ],
+    image: [
+        {
+            key: "src",
+            title: "Image URL",
+            type: "text",
+            bound: DEFAULT_BOUNDS.text
+        }
+    ]
+};
+
+
+export const DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} = {
+    empty: {
+        type: "empty"
+    },
+    text: {
+        type: "text",
+        text: "Hello world!",
+        font_size: 16,
+        bold: false,
+        italic: false,
+        align: 0
+    },
+    image: {
+        type: "image",
+        src: ""
+    }
+}

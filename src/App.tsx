@@ -1,93 +1,55 @@
-// import { useState } from "react";
+import { useState } from "react";
+import { create_compartment, map_node, merge_nodes, resize_pair, split_node, type Compartment, type Edge, type PartContent } from "./components/components";
 import { UniversalView } from "./components/Compartments";
-import { create_compartment, DEFAULT_BOUNDS, merge_nodes, resize_pair, split_node, type Edge, type EditMenu } from "./components/components";
-import "./App.css";
-import { useState, type CSSProperties } from "react";
-import { CompartmentEditControls, EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/EditableCompartment";
-import { create_editable_part, PartCreator, EditMenuView } from "./components/EditablePart";
+import { create_editable_part, EDIT_WRAP_CLASS, PartEditControls } from "./components/EditablePart";
+import { calc_new_a_portion, CompartmentEditControls, create_resize_profile } from "./components/EditableCompartment";
 
+const child = create_compartment(
+    100, 50,
+    "column",
+    [create_editable_part()]
+)
 
-const TEST_EDIT_MENU: EditMenu = {
-    part_type: "text",
-    part_settings: [
-        {
-            title: "Lorem ipsum",
-            type: "integer",
-            value: 1,
-            bound: DEFAULT_BOUNDS.integer
-        },
-        {
-            title: "Dolor sit amet",
-            type: "decimal",
-            value: 0.3,
-            bound: DEFAULT_BOUNDS.decimal
-        },
-        {
-            title: "IDK #1",
-            type: "text",
-            value: "hello world!",
-            bound: DEFAULT_BOUNDS.text
-        },
-        {
-            title: "IDK #2",
-            type: "dropdown",
-            value: 0,
-            options: {
-                opt1: "OPT 1",
-                opt2: "OPT 2",
-                opt3: "OPT 3"
-            },
-            bound: DEFAULT_BOUNDS.dropdown
-        },
-        {
-            title: "IDK #3",
-            type: "toggle",
-            value: false,
-            bound: DEFAULT_BOUNDS.toggle
-        }
-    ],
+const master = create_compartment(
+    70, 50,
+    "row",
+    [child],
+    [],
+    "master"
+)
 
-    filter_settings: []
-}
 
 
 export default function App() {
-    const [partcreator_disabled, set_partcreator_disabled] = useState(true);
-    const [partcreator_pos, set_partcreator_pos] = useState([0, 0]);
-
-    const child = create_compartment(
-        100, 50,
-        "column",
-        [create_editable_part({
-            on_create: (ev) => {
-                set_partcreator_disabled(false);
-                set_partcreator_pos([ev.clientX, ev.clientY]);
-            }
-        })]
-    )
-
-    const master = create_compartment(
-        70, 50,
-        "row",
-        [child],
-        [],
-        "master"
-    )
-
     const [master_val, master_set] = useState(master);
+    
+    function set_content(id: string, content: PartContent) {
+        master_set((old) => map_node(
+            old, id, (n) => (
+                n.type === "part" ? {...n, content} : n
+            )
+        ) as Compartment);
+    }
 
-    function on_grab(event: React.PointerEvent<HTMLButtonElement>, edge: Edge, at_after: boolean) {
-        const axis = (ev: PointerEvent) => edge.parent.direction === "row" ? ev.clientX : ev.clientY;
-        const profile = create_resize_profile(axis(event.nativeEvent), edge, at_after);
 
+    function on_grab(
+        event: React.PointerEvent<HTMLButtonElement>,
+        edge: Edge,
+        at_after: boolean
+    ) {
+        function get_axis(ev: PointerEvent) {
+            return edge.parent.direction === "row" ? ev.clientX : ev.clientY;
+        }
+
+        const profile = create_resize_profile(get_axis(event.nativeEvent), edge, at_after);
         if (!profile) return;
 
         const on_move = (ev: PointerEvent) => {
-            const new_a = calc_new_a_portion(axis(ev), profile);
+            const new_a = calc_new_a_portion(get_axis(ev), profile);
             master_set((old) => resize_pair(old, profile.a_id, profile.b_id, new_a));
-        }
+        };
 
-        const on_release = () => {
+        function on_release() {
             window.removeEventListener("pointermove", on_move);
             window.removeEventListener("pointerup", on_release);
         }
@@ -95,31 +57,47 @@ export default function App() {
         window.addEventListener("pointermove", on_move);
         window.addEventListener("pointerup", on_release);
     }
-    
+
+
     return (
-        // <div className="app">
-        // </div>
-        <div>
-            <PartCreator
-                style={{
-                    "--x": partcreator_pos[0] + "px",
-                    "--y": partcreator_pos[1] + "px"
-                } as CSSProperties}
-                className={partcreator_disabled ? "disabled" : ""
-            } />
+        <>
+            <UniversalView
+                className={EDIT_WRAP_CLASS}
+                node={master_val}
 
-            <EditMenuView className="disabled" menu={TEST_EDIT_MENU} />
+                extra_components={(node) => (
+                    <div>
+                        <CompartmentEditControls
+                            root={master_val}
+                            node={node}
 
-            <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={
-                (node) => (
-                    <CompartmentEditControls root={master_val} node={node}
-                        on_split={(dir, append) => (
-                            master_set((old) => split_node(old, node.id, dir, append, create_editable_part))
-                        )} on_delete={() => (
-                            master_set((old) => merge_nodes(old, node.id))
-                        )} on_grab={on_grab}
-                    />
+                            on_split={(dir, at_after) => {
+                                master_set((old) => (
+                                    split_node(
+                                        old,
+                                        node.id,
+                                        dir,
+                                        at_after,
+                                        create_editable_part
+                                    )
+                                ))
+                            }}
+
+                            on_delete={() => (
+                                master_set((old) => merge_nodes(old, node.id))
+                            )}
+
+                            on_grab={on_grab}
+                        />
+
+                        {node.type === "part" && (
+                            <PartEditControls
+                                content={node.content}
+                                on_change={(content) => set_content(node.id, content)}
+                            />
+                        )}
+                    </div>
                 )} />
-        </div>
+        </>
     )
 }
