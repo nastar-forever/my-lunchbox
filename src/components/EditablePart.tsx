@@ -1,5 +1,5 @@
 import React, { useState, type CSSProperties } from "react";
-import { create_part, DEFAULT_SETTINGS, SETTING_DEFINITIONS, type EditMenuSetting, type EditMenuSettingBound, type EditMenuSettingTypes, type EditMenuValues, type Part, type PartContent } from "./components";
+import { create_part, DEFAULT_SETTINGS, SETTING_DEFINITIONS, type AnyDef, type EditMenuSetting, type EditMenuValues, type Part, type PartContent } from "./components";
 import "./css/EditableCompartment.css";
 import "./css/EditablePart.css";
 import { createPortal } from "react-dom";
@@ -101,39 +101,40 @@ interface InteractorProps {
 
 type Interactor = (props: InteractorProps) => React.ReactNode;
 
-export function IntegerInteractor({className}: InteractorProps) {
-    return (
-        <input className={className} type="number" />
-    )
-}
-export function DecimalInteractor({className}: InteractorProps) {
-    return (
-        <input className={className} type="number" />
-    )
-}
-export function TextInteractor({className}: InteractorProps) {
-    return (
-        <input className={className} type="text" />
-    )
-}
-export function DropdownInteractor({state, className}: InteractorProps) {
-    if (state.type !== "dropdown") return;
 
+export function IntegerInteractor({ state, setter, className }: InteractorProps) {
+    if (state.type !== "integer" && state.type !== "decimal") return null;
+    return <input className={className} type="number" value={state.value}
+        onChange={(e) => setter({ ...state, value: Number(e.target.value) })} />;
+}
+
+export const DecimalInteractor = IntegerInteractor;
+
+
+export function TextInteractor({ state, setter, className }: InteractorProps) {
+    if (state.type !== "text") return null;
+    return <input className={className} type="text" value={state.value}
+        onChange={(e) => setter({ ...state, value: e.target.value })} />;
+}
+
+
+export function ToggleInteractor({ state, setter, className }: InteractorProps) {
+    if (state.type !== "toggle") return null;
+    return <input className={className} type="checkbox" checked={state.value}
+        onChange={(e) => setter({ ...state, value: e.target.checked })} />;
+}
+
+
+export function DropdownInteractor({ state, setter, className }: InteractorProps) {
+    if (state.type !== "dropdown") return null;
     return (
-        <select value={state.options[state.value]} className={className}>
-            <option value="" disabled>Choose one</option>
-            
-            {Object.entries(state.options).map(([val, exp]) => (
-                <option value={val}>{exp}</option>
-            ))}
+        <select className={className} value={state.value}
+            onChange={(e) => setter({ ...state, value: Number(e.target.value) })}>
+            {state.options.map((opt, i) => <option key={opt} value={i}>{opt}</option>)}
         </select>
-    )
+    );
 }
-export function ToggleInteractor({className}: InteractorProps) {
-    return (
-        <input type="checkbox" className={className} />
-    )
-}
+
 export function NullInteractor() {return (<div></div>)} // WIP thingies
 
 const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
@@ -145,15 +146,27 @@ const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
     color: NullInteractor
 }
 
-export function EditMenuSettingView({row}: {row: EditMenuSetting}) {
-    const [state, set_state] = useState(row);
+interface EditMenuSettingViewProps {
+    row: EditMenuSetting;
+    on_value: (value: unknown) => void;
+};
+
+export function EditMenuSettingView({row, on_value}: EditMenuSettingViewProps) {
+    const setter: InteractorProps["setter"] = (action) => {
+        const next = typeof action === "function" ? action(row) : action;
+        on_value(next.value);
+    }
 
     return (
-        <div className="setting-view">
+        <label className="setting-view">
             <span className="title">{row.title}</span>
-            {InteractorMap[row.type]({state, setter: set_state, className: "interactor"})}
-        </div>
-    )
+            {InteractorMap[row.type]({
+                state: row,
+                className: "interactor",
+                setter
+            })}
+        </label>
+    );
 }
 
 
@@ -165,57 +178,30 @@ interface EditMenuProps {
 
 export function EditMenuView({className, content, on_change}: EditMenuProps) {
     const values = content as Record<string, any>;
-    
-    const defs = SETTING_DEFINITIONS[content.type] as {
-        key: string;
-        title: string;
-        type: EditMenuSettingTypes;
-        bound: EditMenuSettingBound<any>;
-        options?: string[];
-    }[];
+    const defs = SETTING_DEFINITIONS[content.type] as AnyDef[];
 
     return (
         <div className={"editmenu-rows " + className}>{
-            defs.map((def) => {
-                const value = values[def.key];
+            defs.map((def) => (
+                <EditMenuSettingView
+                    key={def.key}
+                    row={{
+                        ...def,
+                        value: values[def.key]
+                    } as EditMenuSetting}
 
-                const set = (raw: unknown) => {
-                    const {new_value} = def.bound(raw);
-                    if (new_value !== null) {
-                        on_change({...content, [def.key]: new_value} as PartContent);
-                    }
-                }    
-                
-                let input: React.ReactNode = null;
-                switch (def.type) {
-                    case "toggle":
-                        input = <input type="checkbox" checked={value} onChange={(e) => {set(e.target.checked)}} />;
-                        break;
+                    on_value={(raw) => {
+                        const {new_value} = def.bound(raw);
 
-                    case "dropdown":
-                        input = (
-                            <select value={value} onChange={(e) => {set(Number(e.target.value))}}>{
-                                def.options?.map((opt, index) => <option key={opt} value={index}>{opt}</option>)
-                            }</select>
-                        );
-                        break;
-
-                    case "integer":
-                        // Handle just like decimal
-                    case "decimal":
-                        input = <input type="number" value={value} onChange={(e) => set(Number(e.target.value))} />;
-                        break;
-                    
-                    case "text":
-                        input = <input type="text" value={value} onChange={(e) => set(e.target.value)} />
-                        break;
-                    
-                    case "color":
-                        break; // WIP; prolly next week
-                }
-
-                return <label className="setting-view" key={def.key}>{def.title}{input}</label>;
-            })
+                        if (new_value !== null) {
+                            on_change({
+                                ...content,
+                                [def.key]: new_value
+                            } as PartContent)
+                        }
+                    }}
+                />
+            ))
         }</div>
     )
 }

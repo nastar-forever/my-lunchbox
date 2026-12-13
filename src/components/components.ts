@@ -383,6 +383,14 @@ type SettingsDef<C> = {
     )
 }[Keys<C>];
 
+export type AnyDef = {
+    key: string;
+    title: string;
+    type: EditMenuSettingTypes;
+    options?: string[];
+    bound: EditMenuSettingBound<any>;
+};
+
 
 //// DEFAULT BOUNDS
 type Values = EditMenuValues;
