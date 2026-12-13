@@ -2,23 +2,9 @@
 import { UniversalView } from "./components/Compartments";
 import { create_compartment, DEFAULT_BOUNDS, merge_nodes, resize_pair, split_node, type Edge, type EditMenu } from "./components/components";
 import "./App.css";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { CompartmentEditControls, EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/EditableCompartment";
-import { create_editable_part } from "./components/EditablePart";
-
-const child = create_compartment(
-    100, 50,
-    "column",
-    [create_editable_part()]
-)
-
-const master = create_compartment(
-    70, 50,
-    "row",
-    [child],
-    [],
-    "master"
-)
+import { create_editable_part, PartCreator, EditMenuView } from "./components/EditablePart";
 
 
 const TEST_EDIT_MENU: EditMenu = {
@@ -44,10 +30,14 @@ const TEST_EDIT_MENU: EditMenu = {
         },
         {
             title: "IDK #2",
-            type: "dropbox",
+            type: "dropdown",
             value: 0,
-            options: ["OPT 1", "OPT 2", "OPT 3"],
-            bound: DEFAULT_BOUNDS.dropbox
+            options: {
+                opt1: "OPT 1",
+                opt2: "OPT 2",
+                opt3: "OPT 3"
+            },
+            bound: DEFAULT_BOUNDS.dropdown
         },
         {
             title: "IDK #3",
@@ -62,6 +52,28 @@ const TEST_EDIT_MENU: EditMenu = {
 
 
 export default function App() {
+    const [partcreator_disabled, set_partcreator_disabled] = useState(true);
+    const [partcreator_pos, set_partcreator_pos] = useState([0, 0]);
+
+    const child = create_compartment(
+        100, 50,
+        "column",
+        [create_editable_part({
+            on_create: (ev) => {
+                set_partcreator_disabled(false);
+                set_partcreator_pos([ev.clientX, ev.clientY]);
+            }
+        })]
+    )
+
+    const master = create_compartment(
+        70, 50,
+        "row",
+        [child],
+        [],
+        "master"
+    )
+
     const [master_val, master_set] = useState(master);
 
     function on_grab(event: React.PointerEvent<HTMLButtonElement>, edge: Edge, at_after: boolean) {
@@ -88,6 +100,16 @@ export default function App() {
         // <div className="app">
         // </div>
         <div>
+            <PartCreator
+                style={{
+                    "--x": partcreator_pos[0] + "px",
+                    "--y": partcreator_pos[1] + "px"
+                } as CSSProperties}
+                className={partcreator_disabled ? "disabled" : ""
+            } />
+
+            <EditMenuView className="disabled" menu={TEST_EDIT_MENU} />
+
             <UniversalView className={EDIT_WRAP_CLASS} node={master_val} extra_components={
                 (node) => (
                     <CompartmentEditControls root={master_val} node={node}
