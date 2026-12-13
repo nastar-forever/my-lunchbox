@@ -40,6 +40,9 @@
 
     top: var(--y);
     left: var(--x);
+
+    max-height: 40vh;
+    overflow-y: auto;
 }
 
 .editmenu-setting-view {

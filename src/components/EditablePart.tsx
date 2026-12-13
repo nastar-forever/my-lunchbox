@@ -1,4 +1,4 @@
-import React, { useState, type CSSProperties } from "react";
+import React, { useEffect, useState, type CSSProperties } from "react";
 import { create_part, DEFAULT_SETTINGS, SETTING_DEFINITIONS, type AnyDef, type EditMenuSetting, type EditMenuValues, type Part, type PartContent } from "./components";
 import "./css/EditableCompartment.css";
 import "./css/EditablePart.css";
@@ -13,9 +13,19 @@ interface PartCreatorProps {
     on_close?: () => void;
 };
 
+function fit_to_screen(el: HTMLElement | null) {
+    if (!el) return;
+
+    const y = parseFloat(el.style.getPropertyValue("--y"));
+    const height = el.offsetHeight;
+    const fits_below = y + height <= window.innerHeight;
+
+    el.style.translate = fits_below ? "none" : `0 -${Math.min(height, y)}px`;
+}
+
 export function PartCreator(props: PartCreatorProps) {
     return createPortal(
-        <form onSubmit={
+        <form ref={fit_to_screen} onSubmit={
             (event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
@@ -49,6 +59,18 @@ export function PartEditControls(props: PartEditControlsProps) {
     const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
     const is_empty = props.content.type === "empty";
 
+    useEffect(() => {
+        if (!menu_pos) return;
+
+        function on_pointer_down(e: PointerEvent) {
+            const inside = (e.target as Element).closest(".editmenu-view, .part-creator");
+            if (!inside) set_menu_pos(null);
+        }
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [menu_pos]);
+
     return (
         <div className={"editpart " + props.className}>
             <button onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
@@ -77,6 +99,7 @@ export function PartEditControls(props: PartEditControlsProps) {
                         "--x": menu_pos[0] + "px",
                         "--y": menu_pos[1] + "px"
                     } as CSSProperties}
+                    ref={fit_to_screen}
                 >
                     <button onClick={() => set_menu_pos(null)}>Close</button>
                     <EditMenuView content={props.content} on_change={props.on_change} />

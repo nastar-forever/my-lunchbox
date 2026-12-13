@@ -1,4 +1,4 @@
-import { ALIGNS, FONTS, JUSTIFY, type Compartment, type Node, type PartContent } from "./components";
+import { ALIGNS, FONTS, type Compartment, type Node, type PartContent } from "./components";
 
 import "../index.css";
 import "./css/Compartments.css";
