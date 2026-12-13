@@ -1,4 +1,4 @@
-import type { Compartment, Node } from "./components";
+import { ALIGNS, type Compartment, type Node, type PartContent } from "./components";
 
 import "../index.css";
 import "./css/Compartments.css";
@@ -49,13 +49,40 @@ type ExtraComponents = {
 };
 
 
+export function PartContentView({content}: {content: PartContent}) {
+    switch (content.type) {
+        case "empty":
+            return null;
+        
+        case "text":
+            return (
+                <span style={{
+                    width: "100%",
+                    fontSize: content.font_size,
+                    fontWeight: content.bold ? "bold" : "normal",
+                    fontStyle: content.italic ? "italic" : "normal",
+                    textAlign: ALIGNS[content.align]
+                }}>{content.text}</span>
+            )
+        
+        case "image":
+            return content.src ? (
+                <img src={content.src} alt="" style={{
+                    maxWidth: "100%",
+                    maxHeight: "100%"
+                }} />
+            ) : null
+    }
+}
+
+
 export function PartView({node, className, extra_components}: Props & ExtraComponents) {
     if (node.type !== "part") return null;
     const classes = className ? [...C_PART, className] : C_PART;
 
     return (
         <div {...extract_props(node, classes, size_vars(node))}>
-            {node.content}
+            {<PartContentView content={node.content} />}
             {extra_components?.(node)}
         </div>
     );

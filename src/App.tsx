@@ -66,7 +66,7 @@ export default function App() {
                 node={master_val}
 
                 extra_components={(node) => (
-                    <div>
+                    <>
                         <CompartmentEditControls
                             root={master_val}
                             node={node}
@@ -96,7 +96,7 @@ export default function App() {
                                 on_change={(content) => set_content(node.id, content)}
                             />
                         )}
-                    </div>
+                    </>
                 )} />
         </>
     )

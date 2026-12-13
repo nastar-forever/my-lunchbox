@@ -2,36 +2,40 @@ import React, { useState, type CSSProperties } from "react";
 import { create_part, DEFAULT_SETTINGS, SETTING_DEFINITIONS, type EditMenuSetting, type EditMenuSettingBound, type EditMenuSettingTypes, type EditMenuValues, type Part, type PartContent } from "./components";
 import "./css/EditableCompartment.css";
 import "./css/EditablePart.css";
+import { createPortal } from "react-dom";
 
 export const EDIT_WRAP_CLASS = "editwrap"
 
 interface PartCreatorProps {
+    on_create: (type: "text" | "image") => void;
     className?: string;
     style?: CSSProperties;
+    on_close?: () => void;
 };
 
 export function PartCreator(props: PartCreatorProps) {
-    return (
+    return createPortal(
         <form onSubmit={
             (event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                console.log(Object.fromEntries(data));
+                props.on_create(data.get("part_type") as "text" | "image");
             }
         } style={props.style} className={"part-creator " + props.className}>
+            <button type="button" onClick={props.on_close}>Close</button>
+
             <div className="setting-view">
                 <label htmlFor="part-type">Part type:</label>
 
                 <select id="part-type" name="part_type" required>
                     <option value="text">Text</option>
-                    {/* <option value="image">Image</option> */}
+                    <option value="image">Image</option>
                 </select>
 
             </div>
 
             <button type="submit">Create</button>
-        </form>
-    )
+        </form>, document.body)
 }
 
 
@@ -42,17 +46,43 @@ interface PartEditControlsProps {
 };
 
 export function PartEditControls(props: PartEditControlsProps) {
+    const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+    const is_empty = props.content.type === "empty";
+
     return (
-        <div className={"editpart " + props.className}>{
-            props.content.type === "empty" ? (
-                <>
-                    <button onClick={() => props.on_change(DEFAULT_SETTINGS.text)}>+ Text</button>
-                    <button onClick={() => props.on_change(DEFAULT_SETTINGS.image)}>+ Image</button>
-                </>
-            ) : (
-                <EditMenuView content={props.content} on_change={props.on_change}></EditMenuView>
-            )
-        }</div>
+        <div className={"editpart " + props.className}>
+            <button onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
+                {props.content.type === "empty" ? "+ Add" : "Edit"}
+            </button>
+
+            {menu_pos && is_empty && (
+                <PartCreator
+                    style={{
+                        "--x": menu_pos[0] + "px",
+                        "--y": menu_pos[1] + "px"
+                    } as CSSProperties}
+
+                    on_close={() => set_menu_pos(null)}
+                    on_create={(type) => {
+                        props.on_change(DEFAULT_SETTINGS[type]);
+                        set_menu_pos(null);
+                    }}
+                />
+            )}
+
+            {menu_pos && !is_empty && createPortal(
+                <div
+                    className="editmenu-view"
+                    style={{
+                        "--x": menu_pos[0] + "px",
+                        "--y": menu_pos[1] + "px"
+                    } as CSSProperties}
+                >
+                    <button onClick={() => set_menu_pos(null)}>Close</button>
+                    <EditMenuView content={props.content} on_change={props.on_change} />
+                </div>, document.body
+            )}
+        </div>
     )
 }
 
@@ -145,7 +175,7 @@ export function EditMenuView({className, content, on_change}: EditMenuProps) {
     }[];
 
     return (
-        <div className={className}>{
+        <div className={"editmenu-rows " + className}>{
             defs.map((def) => {
                 const value = values[def.key];
 
@@ -184,7 +214,7 @@ export function EditMenuView({className, content, on_change}: EditMenuProps) {
                         break; // WIP; prolly next week
                 }
 
-                return <label key={def.key}>{def.title}{input}</label>;
+                return <label className="setting-view" key={def.key}>{def.title}{input}</label>;
             })
         }</div>
     )

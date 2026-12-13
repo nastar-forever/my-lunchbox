@@ -19,6 +19,8 @@
     display: flex;
     flex-direction: row;
     justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
 }
 
 .editmenu-view, .part-creator {
@@ -48,4 +50,16 @@
 
 .editmenu-view.disabled, .part-creator.disabled {
     display: none;
+}
+
+.editmenu-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.part-creator form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
