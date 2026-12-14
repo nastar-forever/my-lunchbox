@@ -106,7 +106,7 @@ export default function App() {
 
                     <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
                         <p>
-                            A 'blog'-making website inspired by lunchboxes and literal 'bento'.
+                            A 'blog'-making website inspired by lunchboxes and a literal 'bento box'.
                         </p>
                         <div>
                             It's still heavily WIP. But hey, you can <a href="#try-lunchbox">try</a>.

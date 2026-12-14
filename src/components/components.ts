@@ -1,3 +1,4 @@
+import { produce } from "immer"; 
 import type React from "react";
 import { z } from "zod"
 
@@ -220,33 +221,41 @@ export function split_node(
     at_after: boolean,
     factory: () => Part
 ): Compartment {
-    const children = parent.children.flatMap((child): Children => {
-        if (child.id !== id) {
-            return [child.type === "part" ? child : split_node(child, id, dir, at_after, factory)]; // Recursive
-        }
-
+    return produce(parent, (draft) => {
+        const owner = find_parent(draft, id);
+        if (!owner) return;
+        const child_idx = owner.children.findIndex((child) => child.id === id);
+        const child = owner.children[child_idx];
+        
         const s = dir === "row" ? "size_w" : "size_h";
         const pair = (a: Node, b: Node) => at_after ? [a, b] : [b, a];
 
-        if (dir === parent.direction) {
+        if (dir === owner.direction) {
+            const neue = {...factory(), size_w: child.size_w, size_h: child.size_h};
             const half = child[s] / 2;
-            return pair(
-                {...child, [s]: half},
-                {...factory(), size_w: child.size_w, size_h: child.size_h, [s]: half}
-            );
+            child[s] = half;
+            neue[s] = half;
+
+            owner.children.splice(child_idx, 1, ...pair(child, neue))
+            return;
         }
 
-        const halves = { size_w: 100, size_h: 100, [s]: 50 };
-        return [
-            create_compartment(
-                child.size_w,
-                child.size_h,
-                dir,
-                pair({...child, ...halves}, {...factory(), ...halves})
-            )];
-    });
+        const halves = {
+            size_w: 100,
+            size_h: 100,
+            [s]: 50
+        }
 
-    return {...parent, children};
+        owner.children[child_idx] = create_compartment(
+            child.size_w,
+            child.size_h,
+            dir,
+            pair(
+                {...child, ...halves},
+                {...factory(), ...halves}
+            )
+        )
+    })
 }
 
 
@@ -255,47 +264,33 @@ export function merge_nodes(
     del_id: string,
     stay_id?: string
 ): Compartment {
-    if (stay_id === undefined) {
-        const owner = find_parent(parent, del_id);
-        if (!owner || owner.children.length < 2) return parent;
+    return produce(parent, (draft) => {
+        const owner = find_parent(draft, del_id);
+        if (!owner || owner.children.length < 2) return;
 
         const del_idx = owner.children.findIndex((child) => child.id === del_id);
-        stay_id = owner.children[del_idx ? del_idx - 1 : 1].id;
-    }
+        const del = owner.children[del_idx];
+        const stay = stay_id === undefined
+            ? owner.children[del_idx ? del_idx - 1 : 1]
+            : owner.children.find((child) => child.id === stay_id);
+        
+        if (!stay || stay.id === del.id) return;
+        const s = owner.direction === "row" ? "size_w" : "size_h";
 
-    const stay = parent.children.find((child) => child.id === stay_id);
-    const del = parent.children.find((child) => child.id === del_id);
+        stay[s] += del[s]
+        owner.children.splice(del_idx, 1);
 
-    if (stay && del && stay !== del) {
-        const s = parent.direction === "row" ? "size_w" : "size_h";
-        const children = parent.children.filter(
-            (child) => child !== del
-        ).map(
-            (child) => child === stay ? {
-                ...child,
-                [s]: stay[s] + del[s]
-            } : child
-        );
+        if (owner.children.length <= 1) {
+            const grandfather = find_parent(draft, owner.id);
+            if (!grandfather) return;
 
-        return {...parent, children};
-    }
+            stay.size_w = owner.size_w;
+            stay.size_h = owner.size_h;
 
-    const children = parent.children.map((child) => {
-        if (child.type === "part") return child;
-        const merged = merge_nodes(child, del_id, stay_id);
-
-        if (child.children.length > 1 && merged.children.length === 1) {
-            return {
-                ...merged.children[0],
-                size_w: child.size_w,
-                size_h: child.size_h
-            };
+            const owner_idx = grandfather.children.findIndex((child) => child.id === owner.id);
+            grandfather.children[owner_idx] = stay;
         }
-
-        return merged;
     })
-
-    return {...parent, children};
 }
 
 
@@ -305,10 +300,12 @@ export function resize_pair(
     b_id: string,
     new_a_por: number
 ): Compartment {
-    const a = parent.children.find((child) => child.id === a_id);
-    const b = parent.children.find((child) => child.id === b_id);
+    return produce(parent, (draft) => {
+        const parent = find_parent(draft, a_id);
+        const a = parent?.children.find((child) => child.id === a_id);
+        const b = parent?.children.find((child) => child.id === b_id);
+        if (!parent || !a || !b || a === b) return;
 
-    if (a && b && a !== b) {
         const s = parent.direction === "row" ? "size_w" : "size_h";
         const total = a[s] + b[s];
 
@@ -316,20 +313,9 @@ export function resize_pair(
             throw new Error("Non-standard portion allocation while resizing");
         }
 
-        const children = parent.children.map((child) => (
-            child.id === a.id ? {...child, [s]: new_a_por} :
-            child.id === b.id ? {...child, [s]: total - new_a_por} :
-            child
-        ));
-
-        return {...parent, children};
-    }
-
-    const children = parent.children.map((child) => (
-        child.type === "part" ? child : resize_pair(child, a_id, b_id, new_a_por)
-    ));
-
-    return {...parent, children};
+        a[s] = new_a_por;
+        b[s] = total - new_a_por;
+    })
 }
 
 
