@@ -82,3 +82,18 @@
 .column > .part, .column > .compartment {
     height: calc(var(--height) * 1%);
 }
+
+
+.editwrap {
+    position: relative;
+}
+
+.controlswrap {
+    display: none;
+    position: absolute;
+    inset: 0;
+}
+
+.editwrap:hover > .controlswrap {
+    display: block;
+}

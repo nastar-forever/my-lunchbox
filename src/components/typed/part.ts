@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+import { DEFAULT_SETTINGS } from "./interface";
+
+export const ALIGNS = ["left", "center", "right"] as const;
+export const JUSTIFY = ["top", "middle", "bottom"] as const;
+export const FONTS = [
+    "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
+    "Kodchasan", "Sniglet", "Comfortaa"
+]
+
+export const Schema_PartContent = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("empty")
+    }),
+
+    z.object({
+        type: z.literal("text"),
+        text: z.string(),
+        font_size: z.number(),
+        bold: z.boolean(),
+        italic: z.boolean(),
+        align: z.number().int(), // INDEX TO ALIGNS
+        justify: z.number().int(),
+        padding: z.number(),
+        font: z.number().int()
+    }),
+
+    z.object({
+        type: z.literal("image"),
+        src: z.string(),
+        scale: z.number(),
+        align: z.number().int(),
+        justify: z.number().int()
+    })
+])
+
+export const Schema_Part = z.object({
+    id: z.string(),
+    type: z.literal("part"),
+    size_w: z.number(),
+    size_h: z.number(),
+    classes: z.array(z.string()),
+    content: Schema_PartContent,
+    vars: z.record(z.string(), z.string()) // CSS variables
+})
+
+export type PartContent = z.infer<typeof Schema_PartContent>;
+export type Part = z.infer<typeof Schema_Part>;
+
+
+export function create_part(
+    size_w: number,
+    size_h: number,
+    content: PartContent = {type: "empty"},
+    classes: string[] = [],
+    vars: Record<string, string> = {},
+    id?: string
+): Part {
+    id = id ?? crypto.randomUUID();
+    // size_h = size_h ?? size_w;
+    return {content, classes, vars, id, size_h, size_w, type: "part"};
+}
+
+export function create_editable_part(content?: PartContent): Part {
+    return create_part(
+        100, 100, content ?? DEFAULT_SETTINGS.empty, ["editable"]
+    )
+}

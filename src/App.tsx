@@ -1,8 +1,12 @@
 import { useState, type CSSProperties } from "react";
-import { type Node, create_compartment, map_node, merge_nodes, resize_pair, split_node, type Compartment, type Edge, type PartContent } from "./components/components";
-import { UniversalView } from "./components/Compartments";
-import { create_editable_part, EDIT_WRAP_CLASS, PartEditControls } from "./components/EditablePart";
-import { calc_new_a_portion, CompartmentEditControls, create_resize_profile } from "./components/EditableCompartment";
+import { type Edge } from "./components/typed/finder";
+import UniversalView from "./components/UniversalView";
+import { PartEditControls } from "./components/part/PartEditControls";
+import { create_editable_part, type PartContent } from "./components/typed/part";
+import CompartmentEditControls from "./components/compartment/CompartmentEditControls";
+import { type Node, create_compartment, type Compartment } from "./components/typed/compartment";
+import { resize_pair, merge_nodes, split_node, map_node } from "./components/typed/manipulators";
+import { EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";

@@ -1,0 +1,54 @@
+import { type Edge } from "../typed/finder";
+import { size_of, clamp } from "../helpers";
+
+export const EDIT_WRAP_CLASS = "editwrap"
+
+export interface ResizeProfile {
+    a_id: string,
+    a_por: number,
+    start: number,
+    px_per_portion: number,
+    b_id: string,
+    total_por: number,
+    min_por: number
+}
+
+export function create_resize_profile(
+    axis: number, // clientX or clientY
+    edge: Edge,
+    forward: boolean,
+    min_px: number = 20
+): ResizeProfile | null {
+    const [a, b] = forward ? [edge.node, edge.neighbour] : [edge.neighbour, edge.node];
+
+    const s1 = edge.parent.direction === "row" ? "size_w" : "size_h";
+    const s2 = edge.parent.direction === "row" ? "width": "height";
+
+    // console.log(a);
+    // console.log(size_of(a.id));
+    // console.log(document.querySelector(`[data-id="${a.id}]`))
+
+    const total_por = a[s1] + b[s1];
+    const px_per_portion = (size_of(a.id)![s2] + size_of(b.id)![s2]) / total_por;
+    const min_por = min_px / px_per_portion;
+
+    if (total_por < 2 * min_por) return null;
+
+    return {
+        a_id: a.id,
+        b_id: b.id,
+        start: axis,
+        a_por: a[s1],
+        total_por,
+        px_per_portion,
+        min_por
+    };
+}
+
+export function calc_new_a_portion(
+    axis: number,
+    profile: ResizeProfile
+): number {
+    const delta_por = (axis - profile.start) / profile.px_per_portion;
+    return clamp(profile.a_por + delta_por, profile.min_por, profile.total_por - profile.min_por);
+}
