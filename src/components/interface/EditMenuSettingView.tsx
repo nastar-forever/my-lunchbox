@@ -1,4 +1,5 @@
 import { type EditMenuSetting, type EditMenuValues } from "../typed/interface";
+import { HexAlphaColorPicker } from "react-colorful";
 
 import "../../index.css";
 import "../css/interface.css";
@@ -46,6 +47,20 @@ export function DropdownInteractor({ state, setter, className }: InteractorProps
     );
 }
 
+export function ColorInteractor({ state, setter, className }: InteractorProps) {
+    if (state.type !== "color") return null;
+
+    return (
+        <HexAlphaColorPicker
+            className={className}
+            color={state.value}
+            onChange={(chex) => {
+                setter({...state, value: chex});
+            }}
+        />
+    )
+}
+
 export function NullInteractor() {return (<div></div>)} // WIP thingies
 const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
     integer: IntegerInteractor,
@@ -53,7 +68,7 @@ const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
     text: TextInteractor,
     dropdown: DropdownInteractor,
     toggle: ToggleInteractor,
-    color: NullInteractor
+    color: ColorInteractor
 }
 
 

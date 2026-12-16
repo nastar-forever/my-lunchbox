@@ -1,3 +1,4 @@
+import type { CompartmentProperties } from "./compartment";
 import { type PartContent } from "./part";
 
 export const ALIGNS = ["left", "center", "right"] as const;
@@ -16,7 +17,7 @@ export interface EditMenuValues {
     text: string;
     dropdown: number;
     toggle: boolean;
-    color: [number, number, number];
+    color: string;
 };
 
 export type EditMenuSettingTypes = keyof EditMenuValues;
@@ -110,19 +111,21 @@ export function dropdown_bound(option_count: number): EditMenuSettingBound<numbe
     };
 }
 
-function clamp_channel(channel: number): number {
-    const rounded = Math.round(channel);
-    return Math.min(255, Math.max(0, rounded));
-}
+const HEX8 = /^#[0-9a-f]{8}$/i;
+const HEX6 = /^#[0-9a-f]{6}$/i;
+const HEX3 = /^#[0-9a-f]{3}$/i;
 
-function bound_color(color: Values["color"]): Result<"color"> {
-    if (!color.every(Number.isFinite)) return reject("Invalid color");
+function bound_color(color: string): Result<"color"> {
+    const c = color.trim();
 
-    const [r, g, b] = color;
-    const clamped: Values["color"] = [clamp_channel(r), clamp_channel(g), clamp_channel(b)];
-    const changed = clamped.some((channel, i) => channel !== color[i]);
+    if (HEX8.test(c)) return accept(c.toLowerCase());
+    if (HEX6.test(c)) return adjust(c.toLowerCase() + "ff", "Alpha set to opaque");
+    if (HEX3.test(c)) {
+        const [r, g, b] = c.slice(1);
+        return adjust(`#${r}${r}${g}${g}${b}${b}ff`.toLowerCase(), "Expanded to #rrggbbaa");
+    }
 
-    return changed ? adjust(clamped, "Clamped to 0-255") : accept(color);
+    return reject("Invalid color");
 }
 
 export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound<Values[K]> } = {
@@ -135,7 +138,45 @@ export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound
 };
 
 
-export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<ContentOf<K>>[]} = {
+export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] = [
+    {
+        key: "depth",
+        title: "Compartments Depth",
+        type: "decimal",
+        bound: DEFAULT_BOUNDS.decimal
+    }, {
+        key: "gap",
+        title: "Wall Thickness",
+        type: "decimal",
+        bound: DEFAULT_BOUNDS.decimal
+    }, {
+        key: "rounding",
+        title: "Corner Rounding",
+        type: "decimal",
+        bound: DEFAULT_BOUNDS.decimal
+    }, {
+        key: "wall_color",
+        title: "Wall Color",
+        type: "color",
+        bound: DEFAULT_BOUNDS.color
+    }, {
+        key: "compartment_color",
+        title: "Compartments Color",
+        type: "color",
+        bound: DEFAULT_BOUNDS.color
+    }
+]
+
+export const COMPARTMENT_DEFAULT_PROPS: CompartmentProperties = {
+    depth: 0.75,
+    gap: 1,
+    rounding: 2.5,
+    wall_color: "#649ccdff",
+    compartment_color: "#8ab7dfff"
+}
+
+
+export const PART_SETTINGS_DEFINITION: {[K in PartContent["type"]]: SettingsDef<ContentOf<K>>[]} = {
     empty: [],
     text: [
         {
@@ -211,7 +252,7 @@ export const SETTING_DEFINITIONS: {[K in PartContent["type"]]: SettingsDef<Conte
 };
 
 
-export const DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} = {
+export const PART_DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} = {
     empty: {
         type: "empty"
     },

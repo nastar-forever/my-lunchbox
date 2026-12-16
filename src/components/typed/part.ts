@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DEFAULT_SETTINGS } from "./interface";
+import { PART_DEFAULT_SETTINGS } from "./interface";
 
 export const ALIGNS = ["left", "center", "right"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
@@ -64,6 +64,6 @@ export function create_part(
 
 export function create_editable_part(content?: PartContent): Part {
     return create_part(
-        100, 100, content ?? DEFAULT_SETTINGS.empty, ["editable"]
+        100, 100, content ?? PART_DEFAULT_SETTINGS.empty, ["editable"]
     )
 }

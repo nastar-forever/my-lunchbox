@@ -1,15 +1,16 @@
 import { useState, type CSSProperties } from "react";
-import { type Edge } from "./components/typed/finder";
 import UniversalView from "./components/UniversalView";
+import { type Edge, find_node } from "./components/typed/finder";
 import { PartEditControls } from "./components/part/PartEditControls";
 import { create_editable_part, type PartContent } from "./components/typed/part";
 import CompartmentEditControls from "./components/compartment/CompartmentEditControls";
-import { type Node, create_compartment, type Compartment } from "./components/typed/compartment";
-import { resize_pair, merge_nodes, split_node, map_node } from "./components/typed/manipulators";
+import { resize_pair, merge_nodes, split_node } from "./components/typed/manipulators";
+import { type Node, create_compartment, type CompartmentOverrides } from "./components/typed/compartment";
 import { EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";
+import { produce } from "immer";
 
 const child = create_compartment(
     100, 50,
@@ -31,12 +32,25 @@ export default function App() {
     const [master_val, master_set] = useState(master);
     
     function set_content(id: string, content: PartContent) {
-        master_set((old) => map_node(
-            old, id, (n) => (
-                n.type === "part" ? {...n, content} : n
-            )
-        ) as Compartment);
+        master_set((old) => produce(old, (draft) => {
+            const node = find_node(draft, id);
+            if (node && node.type === "part") node.content = content;
+        }));
     }
+
+    function apply_props_ov(id: string, overrides: CompartmentOverrides) {
+        master_set((old) => produce(old, (draft) => {
+            const node = find_node(draft, id);
+            if (node && node.type !== "part") Object.assign(node.properties, overrides);
+        }));
+    }
+
+    // function reset_props(id: string, delkeys: keyof CompartmentOverrides) {
+    //     master_set((old) => produce(old, (draft) => {
+    //         const node = find_node(draft, id);
+    //         if (node && node.type !== "part") delete node.properties[delkeys];
+    //     }))
+    // }
 
 
     function on_grab(
@@ -65,6 +79,7 @@ export default function App() {
         window.addEventListener("pointerup", on_release);
     }
 
+
     function LunchboxExtraComponents(node: Node) {
         return (<>
             <CompartmentEditControls
@@ -88,6 +103,8 @@ export default function App() {
                 )}
 
                 on_grab={on_grab}
+                allow_compartment_edit={true}
+                on_override={(override) => apply_props_ov(node.id, override)}
             />
 
             {node.type === "part" && (

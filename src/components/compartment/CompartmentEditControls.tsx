@@ -1,8 +1,13 @@
-import { type Compartment, type Node } from "../typed/compartment";
-import { find_edge, type Direction, type Edge } from "../typed/finder";
+import { type Compartment, type CompartmentOverrides, type Node } from "../typed/compartment";
+import { find_actual_props, find_edge, type Direction, type Edge } from "../typed/finder";
 
 import "../../index.css";
 import "../css/compartment.css";
+import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { fit_to_screen } from "../interface/helpers";
+import { COMPARTMENT_PROPS_DEFINITION } from "../typed/interface";
+import EditMenuView from "../interface/EditMenuView";
 
 interface Props {
     root: Compartment,
@@ -14,6 +19,9 @@ interface Props {
         edge: Edge,
         at_after: boolean
     ) => void;
+
+    on_override?: (override: CompartmentOverrides) => void;
+    allow_compartment_edit?: boolean;
 }
 
 
@@ -23,8 +31,28 @@ export default function CompartmentEditControls(props: Props) {
     const top_edge = find_edge(props.root, props.node.id, "column", false);
     const bottom_edge = find_edge(props.root, props.node.id, "column", true);
 
+    const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+    useEffect(() => {
+        if (!menu_pos) return;
+
+        function on_pointer_down(e: PointerEvent) {
+            const inside = (e.target as Element).closest(".editmenu-view");
+            if (!inside) set_menu_pos(null);
+        }
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [menu_pos])
+
     return (
+        <>
         <div className="controlswrap">
+            {props.allow_compartment_edit ? <button
+                className={"edit control" + (props.allow_compartment_edit ? "" : "")}
+                onClick={(e) => set_menu_pos(props.allow_compartment_edit ? [e.clientX, e.clientY] : null)}>
+                Edit Compartment
+            </button> : null}
+
             <button className="delete control" onClick={props.on_delete}>Delete</button>
 
             <div className="left side control">
@@ -59,5 +87,26 @@ export default function CompartmentEditControls(props: Props) {
                 <button className="split" onClick={() => {props.on_split?.("column", true)}}>+</button>
             </div>
         </div>
+
+
+        {menu_pos && createPortal(
+            <div
+                className="editmenu-view"
+                style={{
+                    "--x": menu_pos[0] + "px",
+                    "--y": menu_pos[1] + "px"
+                } as CSSProperties}
+                ref={fit_to_screen}
+            >
+                {props.allow_compartment_edit ? <EditMenuView
+                    definitions={COMPARTMENT_PROPS_DEFINITION}
+                    values={find_actual_props(props.root, props.node.id)}
+                    on_change={(key, val) => props.on_override?.({
+                        [key]: val
+                    })}
+                /> : null}
+            </div>, document.body
+        )}
+        </>
     );
 }

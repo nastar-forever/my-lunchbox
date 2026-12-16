@@ -1,7 +1,7 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { DEFAULT_SETTINGS } from "../typed/interface";
+import { COMPARTMENT_PROPS_DEFINITION, PART_DEFAULT_SETTINGS, type AnyDef } from "../typed/interface";
 import EditMenuView from "../interface/EditMenuView";
 import PartCreator from "../interface/PartCreator";
 import { type PartContent } from "../typed/part";
@@ -36,7 +36,7 @@ export function PartEditControls(props: Props) {
     return (
         <div className={"editpart " + props.className}>
             <button onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
-                {props.content.type === "empty" ? "+ Add" : "Edit"}
+                {props.content.type === "empty" ? "+ Add" : "Edit Content"}
             </button>
 
             {menu_pos && is_empty && (
@@ -48,7 +48,7 @@ export function PartEditControls(props: Props) {
 
                     on_close={() => set_menu_pos(null)}
                     on_create={(type) => {
-                        props.on_change(DEFAULT_SETTINGS[type]);
+                        props.on_change(PART_DEFAULT_SETTINGS[type]);
                         set_menu_pos(null);
                     }}
                 />
@@ -64,7 +64,14 @@ export function PartEditControls(props: Props) {
                     ref={fit_to_screen}
                 >
                     <button onClick={() => set_menu_pos(null)}>Close</button>
-                    <EditMenuView content={props.content} on_change={props.on_change} />
+                    <EditMenuView 
+                        definitions={COMPARTMENT_PROPS_DEFINITION}
+                        values={props.content}
+
+                        on_change={(key, val) => {
+                            props.on_change({...props.content, [key]: val})
+                        }}
+                    />
                 </div>, document.body
             )}
         </div>

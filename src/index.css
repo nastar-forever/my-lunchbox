@@ -1,21 +1,22 @@
 :root {
     --lunchbox-depth: 0.75rem;
 
-    --lunchbox-color: #649ccd;
-    --lunchbox-2nd-color: linear-gradient(
-        to top, 
-        rgb(138, 183, 223) 0%,
-        rgb(132, 177, 217) 70%
-    ); /* compartment color */
-    --lunchbox-3rd-color: #4a7fae; /* side wall color */
+    --lunchbox-color: #649ccd; /* border color */
+    --lunchbox-2nd-color: rgb(138, 183, 223); /* compartment color */
+    --lunchbox-3rd-color: color-mix(in srgb, var(--lunchbox-color), black 25%); /* side shadow color */
 
     --lunchbox-shadow: rgba(0, 0, 0, 0.22); /* inner-comp shadow */
     --lunchbox-2nd-shadow: rgba(0, 0, 0, 0.25); /* table shadow */
 
     --lunchbox-gap: 1rem;
     --standard-fonts: "Fredoka", system-ui, sans-serif;
+    --lunchbox-border-radius: 2.5rem;
 
     font-family: var(--standard-fonts);
+}
+
+.compartment, .part {
+    --lunchbox-3rd-color: color-mix(in srgb, var(--lunchbox-color), black 25%); /* side shadow color */
 }
 
 button, input, select, textarea {

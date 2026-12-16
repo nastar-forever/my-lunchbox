@@ -2,38 +2,7 @@ import { produce } from "immer";
 
 import { type Part } from "./part";
 import { type Direction, find_parent } from "./finder";
-import { validate_children_alloc, create_compartment, type Compartment, type Node } from "./compartment";
-
-
-export function map_node(
-    node: Node,
-    id: string,
-    change: (node: Node) => Node
-): Node {
-    if (node.id === id) return change(node);
-    if (node.type === "part") return node;
-    
-    return {
-        ...node,
-        children: node.children.map((child) => map_node(child, id, change))
-    };
-}
-
-
-export function update_node(
-    node: Node,
-    id: string,
-    change: (node: Node) => Node,
-    validate: boolean = true
-) {
-    const updated = map_node(node, id, change);
-
-    if (validate && updated.type !== "part" && !validate_children_alloc(updated, true)) {
-        throw new Error("Non-standard portion allocation while updating");
-    }
-
-    return updated;
-}
+import { create_compartment, type Compartment, type Node } from "./compartment";
 
 
 export function split_node(

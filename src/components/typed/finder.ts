@@ -1,4 +1,5 @@
-import { type Compartment, type Node } from "./compartment";
+import { type Compartment, type CompartmentProperties, type Node } from "./compartment";
+import { COMPARTMENT_DEFAULT_PROPS } from "./interface";
 
 export type Direction = "column"|"row";
 
@@ -43,6 +44,15 @@ export function find_path(node: Node, id: string): Node[] | null {
 }
 
 
+export function find_node(
+    parent: Compartment,
+    id: string
+): Node | null {
+    const path = find_path(parent, id);
+    return path ? path[path.length - 1] : null;
+}
+
+
 export function find_parent(node: Compartment, id: string): Compartment | null {
     const in_self = node.children.find((child) => child.id === id);
     if (in_self) return node;
@@ -55,4 +65,15 @@ export function find_parent(node: Compartment, id: string): Compartment | null {
     }
 
     return null;
+}
+
+export function find_actual_props(parent: Compartment, id: string): CompartmentProperties {
+    return (find_path(parent, id) ?? []).reduce(
+        (acc, node) => node.type === "part" ? acc : {
+            ...acc,
+            ...node.properties
+        },
+
+        COMPARTMENT_DEFAULT_PROPS
+    )
 }
