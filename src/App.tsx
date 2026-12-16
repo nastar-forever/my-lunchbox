@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { type Edge, find_node } from "./components/typed/finder";
+import { type Edge, find_node, find_parent } from "./components/typed/finder";
 import { PartEditControls } from "./components/part/PartEditControls";
 import { create_editable_part, type PartContent } from "./components/typed/part";
 import CompartmentEditControls from "./components/compartment/CompartmentEditControls";
@@ -104,7 +104,10 @@ export default function App() {
 
                 on_grab={on_grab}
                 allow_compartment_edit={true}
-                on_override={(override) => apply_props_ov(node.id, override)}
+                on_override={(override) => {
+                    const owner = find_parent(master_val, node.id);
+                    if (owner) apply_props_ov(owner.id, override);
+                }}
             />
 
             {node.type === "part" && (

@@ -1,7 +1,7 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { COMPARTMENT_PROPS_DEFINITION, PART_DEFAULT_SETTINGS, type AnyDef } from "../typed/interface";
+import { COMPARTMENT_PROPS_DEFINITION, PART_DEFAULT_SETTINGS, PART_SETTINGS_DEFINITION, type AnyDef } from "../typed/interface";
 import EditMenuView from "../interface/EditMenuView";
 import PartCreator from "../interface/PartCreator";
 import { type PartContent } from "../typed/part";
@@ -65,7 +65,7 @@ export function PartEditControls(props: Props) {
                 >
                     <button onClick={() => set_menu_pos(null)}>Close</button>
                     <EditMenuView 
-                        definitions={COMPARTMENT_PROPS_DEFINITION}
+                        definitions={PART_SETTINGS_DEFINITION[props.content.type]}
                         values={props.content}
 
                         on_change={(key, val) => {

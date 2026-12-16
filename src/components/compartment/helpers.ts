@@ -60,7 +60,7 @@ export function overrides_to_vars(override: CompartmentOverrides): Record<string
 
     if (override.depth !== undefined) vars["lunchbox-depth"] = `${override.depth}rem`;
     if (override.gap !== undefined) vars["lunchbox-gap"] = `${override.gap}rem`;
-    if (override.rounding !== undefined) vars["lunchbox-rounding"] = `${override.rounding}rem`;
+    if (override.rounding !== undefined) vars["lunchbox-border-radius"] = `${override.rounding}rem`;
     if (override.wall_color !== undefined) vars["lunchbox-color"] = override.wall_color;
     if (override.compartment_color !== undefined) vars["lunchbox-2nd-color"] = override.compartment_color;
     

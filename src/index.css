@@ -3,7 +3,6 @@
 
     --lunchbox-color: #649ccd; /* border color */
     --lunchbox-2nd-color: rgb(138, 183, 223); /* compartment color */
-    --lunchbox-3rd-color: color-mix(in srgb, var(--lunchbox-color), black 25%); /* side shadow color */
 
     --lunchbox-shadow: rgba(0, 0, 0, 0.22); /* inner-comp shadow */
     --lunchbox-2nd-shadow: rgba(0, 0, 0, 0.25); /* table shadow */
