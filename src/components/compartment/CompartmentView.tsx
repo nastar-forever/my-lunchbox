@@ -1,5 +1,5 @@
 import { extract_props, C_COMPARTMENT, size_vars } from "../part/helpers";
-import type { Compartment } from "../typed/compartment";
+import type { Compartment, Node } from "../typed/compartment";
 import UniversalView from "../UniversalView";
 
 import "../../index.css";

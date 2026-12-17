@@ -84,7 +84,7 @@
 }
 
 
-.master.column.control, .master.row.control {
+.master.control, .branch.control {
     position: absolute;
 
     display: flex;
@@ -105,6 +105,38 @@
     width: var(--size);
     bottom: calc(100% + 0.25rem);
     flex-direction: row;
+}
+
+
+.branch.controlswrap {
+    display: none;
+}
+
+.editwrap:hover > .branch.controlswrap {
+    display: block;
+}
+
+.branch.control {
+    display: flex;
+    transform: translate(-50%, -50%);
+}
+
+.branch.control.left {
+    left: 1rem;
+}
+
+.branch.control.right {
+    right: 0rem;
+}
+
+.branch.control.top {
+    top: calc(1rem + var(--lunchbox-depth));
+    left: 50%;
+}
+
+.branch.control.bottom {
+    bottom: 0rem;
+    left: 50%;
 }
 
 /*

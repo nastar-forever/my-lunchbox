@@ -8,7 +8,7 @@ interface Props {
     extra_components?: (node: Node) => React.ReactNode
 }
 
-export default function UniversalView({node, extra_components, className}: Props & ExtraComponents) {
+export default function UniversalView({node, extra_components, className}: Props) {
     return node.type === "part" ? (
         <PartView className={className} node={node} extra_components={extra_components} />
     ) : (

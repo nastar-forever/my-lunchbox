@@ -1,14 +1,16 @@
-import { useState, type CSSProperties } from "react";
+import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { type Direction } from "./components/typed/finder";
+import { type Direction, type Edge } from "./components/typed/finder";
 import { create_editable_part } from "./components/typed/part";
 import { type Node, create_compartment, type Compartment } from "./components/typed/compartment";
-import { EDIT_WRAP_CLASS } from "./components/compartment/helpers";
+import { calc_new_a_portion, create_resize_profile, EDIT_WRAP_CLASS } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";
 import { produce } from "immer";
 import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
+import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
+import { resize_pair } from "./components/typed/manipulators";
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -151,15 +153,64 @@ export default function App() {
         }))
     }
 
+    function on_delete(idx: number, dir: Direction) {
+        const deletor = (comp: Compartment, sel: "size_h"|"size_w") => {
+            const shares = 100 / (100 - comp.children[idx][sel]);
+
+            comp.children.splice(idx, 1);
+            comp.children.forEach((child) => {
+                child[sel] *= shares
+            });
+        }
+
+        master_set((old) => produce(old, (draft) => {
+            if (dir === "row") {
+                deletor(draft, "size_h");
+
+            } else {
+                const children = draft.children as Compartment[];
+
+                children.forEach((child) => {
+                    deletor(child, "size_w");
+                })
+            }
+        }) )
+    }
+
+    type PEvent = React.PointerEvent<HTMLButtonElement>;
+    function on_grab(event: PEvent, edge: Edge, forward: boolean) {
+        const get_axis = (ev: PointerEvent) => {
+            return edge.parent.direction === "row" ? ev.clientX : ev.clientY;
+        }
+
+        const profile = create_resize_profile(get_axis(event.nativeEvent), edge, forward);
+        if (!profile) return;
+
+        const on_move = (ev: PointerEvent) => {
+            const new_a = calc_new_a_portion(get_axis(ev), profile);
+
+            master_set((old) => resize_pair(
+                old,
+                profile.a_id,
+                profile.b_id,
+                new_a
+            ))
+        }
+
+        const on_release = () => {
+            window.removeEventListener("pointermove", on_move);
+            window.removeEventListener("pointerup", on_release);
+        }
+
+        window.addEventListener("pointermove", on_move);
+        window.addEventListener("pointerup", on_release);
+    }
+
 
     function LunchboxExtraComponents(node: Node) {
         console.log(node.type);
 
-        return (
-            node.type === "master" ?
-                <MasterCompartmentEditControls root={master_val} />
-            : <>Umm, not a master</>
-        )
+        return (<BranchCompartmentEditControls root={master_val} node={node} on_grab={on_grab} />)
     }
 
     return (
@@ -192,7 +243,7 @@ export default function App() {
                         extra_components={LunchboxExtraComponents}
                     />
 
-                    <MasterCompartmentEditControls root={master_val} on_create={on_create} />
+                    <MasterCompartmentEditControls root={master_val} on_create={on_create} on_delete={on_delete} />
                 </div>
             </div>
         </div>
