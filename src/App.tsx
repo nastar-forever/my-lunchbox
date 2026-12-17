@@ -1,14 +1,14 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { type Direction, type Edge } from "./components/typed/finder";
-import { create_editable_part } from "./components/typed/part";
-import { type Node, create_compartment, type Compartment } from "./components/typed/compartment";
+import { find_anchoring, /*type Direction,*/ type Edge, find_span } from "./components/typed/finder";
+import { create_editable_part, create_part } from "./components/typed/part";
+import { type Node, create_compartment/*, type Compartment*/ } from "./components/typed/compartment";
 import { calc_new_a_portion, create_resize_profile, EDIT_WRAP_CLASS } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";
-import { produce } from "immer";
-import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
+// import { produce } from "immer";
+// import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
 import { resize_pair } from "./components/typed/manipulators";
 
@@ -25,6 +25,59 @@ const master = create_compartment(
     70, 50,
     "column",
     [n_child()],
+    [],
+    "master"
+)
+
+const real = {
+    ...create_part(
+        20, 100,
+        {
+            type: "empty"
+        }
+    )
+}
+
+const mockmaster = create_compartment(
+    70, 50,
+    "column",
+    [
+        create_compartment(
+            100, 50,
+            "row",
+            [
+                real,
+                create_part(
+                    80, 100,
+                    {
+                        type: "reference",
+                        anchor_id: real.id
+                    }
+                )
+            ]
+        ),
+
+        create_compartment(
+            100, 50,
+            "row",
+            [
+                create_part(
+                    80, 100,
+                    {
+                        type: "reference",
+                        anchor_id: real.id
+                    }
+                ),
+                create_part(
+                    20, 100,
+                    {
+                        type: "reference",
+                        anchor_id: real.id
+                    }
+                )
+            ]
+        )
+    ],
     [],
     "master"
 )
@@ -121,61 +174,68 @@ export default function App() {
     //     </>)
     // }
 
-    function on_create(idx: number, dir: Direction, forward: boolean) {
-        const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
-        const collen = (master_val.children[0] as Compartment).children.length;
+    const anchoring = find_anchoring(master_val);
+    const spans = Object.fromEntries(
+        Object.entries(anchoring).map(
+            ([id, val]) => [id, find_span(master_val, val)]
+        )
+    );
+    
+    // function on_create(idx: number, dir: Direction, forward: boolean) {
+    //     const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
+    //     const collen = (master_val.children[0] as Compartment).children.length;
         
-        const insert = (comp: Compartment, factory: () => Node) => {
-            const s = dir === "row" ? "size_h" : "size_w";
-            const share = 1 / (comp.children.length + 1);
-            const remnants = 1 - share;
+    //     const insert = (comp: Compartment, factory: () => Node) => {
+    //         const s = dir === "row" ? "size_h" : "size_w";
+    //         const share = 1 / (comp.children.length + 1);
+    //         const remnants = 1 - share;
             
-            comp.children.forEach((child) => {
-                child[s] *= remnants;
-            })
+    //         comp.children.forEach((child) => {
+    //             child[s] *= remnants;
+    //         })
 
-            comp.children.splice(idx, 1, ...pair(
-                comp.children[idx],
-                {...factory(), [s]: 100 * share}
-            ));
-        }
+    //         comp.children.splice(idx, 1, ...pair(
+    //             comp.children[idx],
+    //             {...factory(), [s]: 100 * share}
+    //         ));
+    //     }
 
-        master_set((old) => produce(old, (draft) => {
-            if (dir === "column") {
-                draft.children.map((c) => {
-                    const child = c as Compartment;
-                    insert(child, create_editable_part);
-                })
+    //     master_set((old) => produce(old, (draft) => {
+    //         if (dir === "column") {
+    //             draft.children.map((c) => {
+    //                 const child = c as Compartment;
+    //                 insert(child, create_editable_part);
+    //             })
             
-            } else {
-                insert(draft, () => n_child(collen))
-            }
-        }))
-    }
+    //         } else {
+    //             insert(draft, () => n_child(collen))
+    //         }
+    //     }))
+    // }
 
-    function on_delete(idx: number, dir: Direction) {
-        const deletor = (comp: Compartment, sel: "size_h"|"size_w") => {
-            const shares = 100 / (100 - comp.children[idx][sel]);
+    // function on_delete(idx: number, dir: Direction) {
+    //     const deletor = (comp: Compartment, sel: "size_h"|"size_w") => {
+    //         const shares = 100 / (100 - comp.children[idx][sel]);
 
-            comp.children.splice(idx, 1);
-            comp.children.forEach((child) => {
-                child[sel] *= shares
-            });
-        }
+    //         comp.children.splice(idx, 1);
+    //         comp.children.forEach((child) => {
+    //             child[sel] *= shares
+    //         });
+    //     }
 
-        master_set((old) => produce(old, (draft) => {
-            if (dir === "row") {
-                deletor(draft, "size_h");
+    //     master_set((old) => produce(old, (draft) => {
+    //         if (dir === "row") {
+    //             deletor(draft, "size_h");
 
-            } else {
-                const children = draft.children as Compartment[];
+    //         } else {
+    //             const children = draft.children as Compartment[];
 
-                children.forEach((child) => {
-                    deletor(child, "size_w");
-                })
-            }
-        }) )
-    }
+    //             children.forEach((child) => {
+    //                 deletor(child, "size_w");
+    //             })
+    //         }
+    //     }) )
+    // }
 
     type PEvent = React.PointerEvent<HTMLButtonElement>;
     function on_grab(event: PEvent, edge: Edge, forward: boolean) {
@@ -208,8 +268,6 @@ export default function App() {
 
 
     function LunchboxExtraComponents(node: Node) {
-        console.log(node.type);
-
         return (<BranchCompartmentEditControls root={master_val} node={node} on_grab={on_grab} />)
     }
 
@@ -238,12 +296,13 @@ export default function App() {
                 <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
                     <UniversalView
                         className={EDIT_WRAP_CLASS}
-                        node={master_val}
+                        node={mockmaster}
+                        spans={spans}
 
                         extra_components={LunchboxExtraComponents}
                     />
 
-                    <MasterCompartmentEditControls root={master_val} on_create={on_create} on_delete={on_delete} />
+                    {/* <MasterCompartmentEditControls root={master_val} on_create={on_create} on_delete={on_delete} /> */}
                 </div>
             </div>
         </div>

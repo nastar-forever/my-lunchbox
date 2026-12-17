@@ -11,6 +11,11 @@ export const FONTS = [
 
 export const Schema_PartContent = z.discriminatedUnion("type", [
     z.object({
+        type: z.literal("reference"),
+        anchor_id: z.string()
+    }),
+
+    z.object({
         type: z.literal("empty")
     }),
 
@@ -35,6 +40,13 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
     })
 ])
 
+export const Schema_PartSpan = z.object({
+    rows: z.number().int(),
+    cols: z.number().int(),
+    row_addr: z.number().int(),
+    col_addr: z.number().int()
+});
+
 export const Schema_Part = z.object({
     id: z.string(),
     type: z.literal("part"),
@@ -42,10 +54,12 @@ export const Schema_Part = z.object({
     size_h: z.number(),
     classes: z.array(z.string()),
     content: Schema_PartContent,
-    vars: z.record(z.string(), z.string()) // CSS variables
-})
+    vars: z.record(z.string(), z.string()), // CSS variables
+    span: Schema_PartSpan.optional() // Mark a part as anchor
+});
 
 export type PartContent = z.infer<typeof Schema_PartContent>;
+export type PartSpan = z.infer<typeof Schema_PartSpan>;
 export type Part = z.infer<typeof Schema_Part>;
 
 

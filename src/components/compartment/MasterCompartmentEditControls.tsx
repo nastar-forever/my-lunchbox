@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import type { Compartment, Node } from "../typed/compartment";
-import type { Direction } from "../typed/finder";
+import type { Compartment } from "../typed/compartment";
+import { type Direction, span_formula } from "../typed/finder";;
 
 interface Props {
     root: Compartment;
@@ -12,25 +12,13 @@ export default function MasterCompartmentEditControls(props: Props) {
     const rows = props.root.children;
     const columns = rows[0].type === "part" ? [] : rows[0].children;
 
-    function span_of_formula(nodes: Node[], idx: number, sel: "size_w"|"size_h"): CSSProperties {
-        const taken_portions = nodes // 0.01-1 instead of 1-100
-            .slice(0, idx)
-            .reduce((acc, node) => acc + node[sel], 0) / 100;
-
-        const free_formula = `(100% - 2rem - (${nodes.length - 1} * var(--lunchbox-gap)))`;
-        return {
-            "--start": `calc(1rem + (${free_formula} * ${taken_portions}) + (${idx} * var(--lunchbox-gap)))`,
-            "--size": `calc(${free_formula} * ${nodes[idx][sel] / 100})`
-        } as CSSProperties;
-    }
-
     return (<div className="controlswrap">
         {rows.map((row, idx) => (
             <div
                 key={row.id}
                 className="master column control"
                 style={
-                    span_of_formula(rows, idx, "size_h")
+                    span_formula(rows, idx, "size_h") as CSSProperties
                 }
             >
                 <button className="add top" onClick={() => props.on_create?.(idx, "row", false)}>+</button>
@@ -44,7 +32,7 @@ export default function MasterCompartmentEditControls(props: Props) {
                 key={col.id}
                 className="master row control"
                 style={
-                    span_of_formula(columns, idx, "size_w")
+                    span_formula(columns, idx, "size_w") as CSSProperties
                 }
             >
                 <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>+</button>

@@ -11,6 +11,7 @@ const JUSTIFY_MAP = [
 export default function PartContentView({content}: {content: PartContent}) {
     switch (content.type) {
         case "empty":
+        case "reference":
             return null;
         
         case "text":

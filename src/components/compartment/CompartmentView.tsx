@@ -4,14 +4,16 @@ import UniversalView from "../UniversalView";
 
 import "../../index.css";
 import "../css/compartment.css";
+import type { SpanStyle } from "../typed/finder";
 
 interface Props {
+    spans?: Record<string, SpanStyle>,
     node: Compartment,
     extra_components?: (node: Node) => React.ReactNode,
     className?: string
 }
 
-export default function CompartmentView({node, className, extra_components}: Props) {
+export default function CompartmentView({ spans, node, className, extra_components}: Props) {
     const ext_classes = className ? className.split(" ") : [""];
 
     return (
@@ -24,7 +26,7 @@ export default function CompartmentView({node, className, extra_components}: Pro
         }>
 
             {node.children.map((child) => (
-                <UniversalView className={className} key={child.id} node={child} extra_components={extra_components} />
+                <UniversalView spans={spans} className={className} key={child.id} node={child} extra_components={extra_components} />
             ))}
             
             {/* {node.type === "branch" && node.children.length === 0 && extra_components?.(node)} */}

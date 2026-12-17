@@ -18,9 +18,11 @@ export function extract_props(node: Node, extra_classes: string[] = [], extra_st
 }
 
 export function size_vars(node: Node): React.CSSProperties {
+    const unit = node.type === "master" ? "rem" : "%"
+
     return {
-        "--width": node.size_w,
-        "--height": node.size_h
+        "--width": node.size_w + unit,
+        "--height": node.size_h + unit
     } as React.CSSProperties;
 }
 
