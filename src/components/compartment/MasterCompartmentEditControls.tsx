@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Compartment } from "../typed/compartment";
+import type { Compartment, Node } from "../typed/compartment";
 import type { Direction } from "../typed/finder";
 
 interface Props {
@@ -9,22 +9,23 @@ interface Props {
 }
 
 export default function MasterCompartmentEditControls(props: Props) {
-    function center_of(idx: number, dir: Direction) {
-        const s = dir === "row" ? "size_w" : "size_h";
+    const rows = props.root.children;
+    const columns = rows[0].type === "part" ? [] : rows[0].children;
 
-        return (props.root.children
+    function center_of(nodes: Node[], idx: number, sel: "size_w"|"size_h") {
+        const taken_portions = nodes
             .slice(0, idx)
-            .reduce((acc, child) => acc + child[s], 0)
-        + props.root.children[idx][s] / 2)
+            .reduce((acc, node) => acc + node[sel], 0)
+        return taken_portions + nodes[idx][sel];
     }
 
     return (<div className="controlswrap">
-        {props.root.children.map((_, idx) => (
+        {rows.map((row, idx) => (
             <div
-                key={crypto.randomUUID()}
+                key={row.id}
                 className="master column control"
                 style={{
-                    "--y": center_of(idx, "column") + "%"
+                    "--y": center_of(rows, idx, "size_h") + "%"
                 } as CSSProperties}
             >
                 <button className="add top" onClick={() => props.on_create?.(idx, "row", false)}>Add above</button>
@@ -33,20 +34,18 @@ export default function MasterCompartmentEditControls(props: Props) {
             </div>
         ))}
 
-        {props.root.children[0].type === "part" ? null :
-            props.root.children[0].children.map((_, idx) => (
-                <div
-                    key={crypto.randomUUID()}
-                    className="master row control"
-                    style={{
-                        "--x": center_of(idx, "row") + "%"
-                    } as CSSProperties}
-                >
-                    <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>Add left</button>
-                    <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>Delete</button>
-                    <button className="add right" onClick={() => props.on_create?.(idx, "column", true)}>Add right</button>
-                </div>
-            )
-        )}
+        {columns.map((col, idx) => (
+            <div
+                key={col.id}
+                className="master row control"
+                style={{
+                    "--x": center_of(columns, idx, "size_w") + "%"
+                } as CSSProperties}
+            >
+                <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>Add left</button>
+                <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>Delete</button>
+                <button className="add right" onClick={() => props.on_create?.(idx, "column", true)}>Add right</button>
+            </div>
+        ))}
     </div>)
 }
