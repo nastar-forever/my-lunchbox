@@ -12,11 +12,16 @@ export default function MasterCompartmentEditControls(props: Props) {
     const rows = props.root.children;
     const columns = rows[0].type === "part" ? [] : rows[0].children;
 
-    function center_of(nodes: Node[], idx: number, sel: "size_w"|"size_h") {
-        const taken_portions = nodes
+    function span_of_formula(nodes: Node[], idx: number, sel: "size_w"|"size_h"): CSSProperties {
+        const taken_portions = nodes // 0.01-1 instead of 1-100
             .slice(0, idx)
-            .reduce((acc, node) => acc + node[sel], 0)
-        return taken_portions + nodes[idx][sel];
+            .reduce((acc, node) => acc + node[sel], 0) / 100;
+
+        const free_formula = `(100% - 2rem - (${nodes.length - 1} * var(--lunchbox-gap)))`;
+        return {
+            "--start": `calc(1rem + (${free_formula} * ${taken_portions}) + (${idx} * var(--lunchbox-gap)))`,
+            "--size": `calc(${free_formula} * ${nodes[idx][sel] / 100})`
+        } as CSSProperties;
     }
 
     return (<div className="controlswrap">
@@ -24,13 +29,13 @@ export default function MasterCompartmentEditControls(props: Props) {
             <div
                 key={row.id}
                 className="master column control"
-                style={{
-                    "--y": center_of(rows, idx, "size_h") + "%"
-                } as CSSProperties}
+                style={
+                    span_of_formula(rows, idx, "size_h")
+                }
             >
-                <button className="add top" onClick={() => props.on_create?.(idx, "row", false)}>Add above</button>
-                <button className="delete" onClick={() => props.on_delete?.(idx, "row")}>Delete</button>
-                <button className="add bottom" onClick={() => props.on_create?.(idx, "row", true)}>Add below</button>
+                <button className="add top" onClick={() => props.on_create?.(idx, "row", false)}>+</button>
+                <button className="delete" onClick={() => props.on_delete?.(idx, "row")}>-</button>
+                <button className="add bottom" onClick={() => props.on_create?.(idx, "row", true)}>+</button>
             </div>
         ))}
 
@@ -38,13 +43,13 @@ export default function MasterCompartmentEditControls(props: Props) {
             <div
                 key={col.id}
                 className="master row control"
-                style={{
-                    "--x": center_of(columns, idx, "size_w") + "%"
-                } as CSSProperties}
+                style={
+                    span_of_formula(columns, idx, "size_w")
+                }
             >
-                <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>Add left</button>
-                <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>Delete</button>
-                <button className="add right" onClick={() => props.on_create?.(idx, "column", true)}>Add right</button>
+                <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>+</button>
+                <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>-</button>
+                <button className="add right" onClick={() => props.on_create?.(idx, "column", true)}>+</button>
             </div>
         ))}
     </div>)

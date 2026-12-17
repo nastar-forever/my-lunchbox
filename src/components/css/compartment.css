@@ -86,21 +86,24 @@
 
 .master.column.control, .master.row.control {
     position: absolute;
-    transform: translate(-50%, -50%);
 
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.1rem;
 }
 
 .master.column.control {
-    top: var(--y);
-    left: 103.5%;
+    top: var(--start);
+    height: var(--size);
+    left: calc(100% + 0.5rem);
     flex-direction: column;
 }
 
 .master.row.control {
-    top: -1rem;
-    left: var(--x);
+    left: var(--start);
+    width: var(--size);
+    bottom: calc(100% + 0.25rem);
     flex-direction: row;
 }
 
