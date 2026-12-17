@@ -19,3 +19,11 @@
 .part.hidden {
     visibility: hidden;
 }
+
+.part.anchor {
+    position: absolute;
+    left: var(--start-x);
+    top: var(--start-y);
+    width: var(--size-x);
+    height: var(--size-y);
+}

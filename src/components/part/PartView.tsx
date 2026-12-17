@@ -19,12 +19,15 @@ export default function PartView({ span, node, className, extra_components}: Pro
     const classes = className ? [...C_PART, className] : C_PART;
 
     if (node.content.type === "reference") classes.push("hidden");
+    if (span) classes.push("anchor");
 
     return (
-        <div {...extract_props(node, classes, size_vars(node))}>
-            {span ?
-                <div style={span as CSSProperties}>
-                </div> :<PartContentView content={node.content} />}
+        <div {...extract_props(
+            node,
+            classes,
+            span ? span as CSSProperties : size_vars(node)
+        )}>
+            <PartContentView content={node.content} />
             {extra_components?.(node)}
         </div>
     );

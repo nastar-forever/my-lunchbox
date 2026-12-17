@@ -174,10 +174,10 @@ export default function App() {
     //     </>)
     // }
 
-    const anchoring = find_anchoring(master_val);
+    const anchoring = find_anchoring(mockmaster);
     const spans = Object.fromEntries(
         Object.entries(anchoring).map(
-            ([id, val]) => [id, find_span(master_val, val)]
+            ([id, val]) => [id, find_span(mockmaster, val)]
         )
     );
     
