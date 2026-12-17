@@ -1,6 +1,6 @@
 import { type Edge } from "../typed/finder";
 import { size_of, clamp } from "../helpers";
-import type { Compartment, CompartmentOverrides, CompartmentProperties } from "../typed/compartment";
+import type { CompartmentOverrides } from "../typed/compartment";
 
 export const EDIT_WRAP_CLASS = "editwrap"
 

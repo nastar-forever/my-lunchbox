@@ -71,7 +71,7 @@ export function merge_nodes(
         stay[s] += del[s]
         owner.children.splice(del_idx, 1);
 
-        if (owner.children.length <= 1) {
+        if (owner.children.length <= 1 && owner.type !== "master") {
             const grandfather = find_parent(draft, owner.id);
             if (!grandfather) return;
 
