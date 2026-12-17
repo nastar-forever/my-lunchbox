@@ -1,22 +1,22 @@
 import { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { type Direction, type Edge, find_node, find_parent } from "./components/typed/finder";
-import { PartEditControls } from "./components/part/PartEditControls";
-import { create_editable_part, type PartContent } from "./components/typed/part";
-import CompartmentEditControls from "./components/compartment/CompartmentEditControls";
-import { resize_pair, merge_nodes, split_node } from "./components/typed/manipulators";
-import { type Node, create_compartment, type CompartmentOverrides, type Compartment } from "./components/typed/compartment";
-import { EDIT_WRAP_CLASS, create_resize_profile, calc_new_a_portion } from "./components/compartment/helpers";
+import { type Direction } from "./components/typed/finder";
+import { create_editable_part } from "./components/typed/part";
+import { type Node, create_compartment, type Compartment } from "./components/typed/compartment";
+import { EDIT_WRAP_CLASS } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";
 import { produce } from "immer";
 import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
 
-const n_child = () => create_compartment(
+const n_child = (clen = 1) => create_compartment(
     100, 100,
     "row",
-    [create_editable_part()]
+    Array.from({length: clen}, () => ({
+        ...create_editable_part(),
+        size_w: 100 / clen
+    }))
 )
 
 const master = create_compartment(
@@ -119,33 +119,34 @@ export default function App() {
     //     </>)
     // }
 
-    const dim = {
-        row: 1,
-        column: 1
-    }
-
     function on_create(idx: number, dir: Direction, forward: boolean) {
-        const pair = (a: Node, b: Node[]) => forward ? [a, ...b] : [...b, a];
-        const factory = (): Node[] => Array.from({length: dim[dir]}, () => n_child())
-        const insert = (draft: Compartment) => draft.children.splice(
-            idx, 1,
-            ...pair(
-                draft.children[idx],
-                factory()
-            )
-        );
+        const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
+        const collen = (master_val.children[0] as Compartment).children.length;
+        
+        const insert = (comp: Compartment, factory: () => Node) => {
+            const s = dir === "row" ? "size_h" : "size_w";
+            const share = 1 / (comp.children.length + 1);
+            const remnants = 1 - share;
+            
+            comp.children.forEach((child) => {
+                child[s] *= remnants;
+            })
+
+            comp.children.splice(idx, 1, ...pair(
+                comp.children[idx],
+                {...factory(), [s]: 100 * share}
+            ));
+        }
 
         master_set((old) => produce(old, (draft) => {
-
             if (dir === "column") {
-                insert(draft);
-                dim.row += 1;
+                draft.children.map((c) => {
+                    const child = c as Compartment;
+                    insert(child, create_editable_part);
+                })
             
             } else {
-                draft.children.map((child) => {
-                    insert(child as Compartment);
-                })
-                dim.column += 1;
+                insert(draft, () => n_child(collen))
             }
         }))
     }

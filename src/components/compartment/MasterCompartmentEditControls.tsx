@@ -27,9 +27,9 @@ export default function MasterCompartmentEditControls(props: Props) {
                     "--y": center_of(idx, "column") + "%"
                 } as CSSProperties}
             >
-                <button className="add top" onClick={() => props.on_create?.(idx, "column", false)}>Add above</button>
-                <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>Delete</button>
-                <button className="add bottom" onClick={() => props.on_create?.(idx, "column", true)}>Add below</button>
+                <button className="add top" onClick={() => props.on_create?.(idx, "row", false)}>Add above</button>
+                <button className="delete" onClick={() => props.on_delete?.(idx, "row")}>Delete</button>
+                <button className="add bottom" onClick={() => props.on_create?.(idx, "row", true)}>Add below</button>
             </div>
         ))}
 
@@ -42,9 +42,9 @@ export default function MasterCompartmentEditControls(props: Props) {
                         "--x": center_of(idx, "row") + "%"
                     } as CSSProperties}
                 >
-                    <button className="add left" onClick={() => props.on_create?.(idx, "row", false)}>Add left</button>
-                    <button className="delete" onClick={() => props.on_delete?.(idx, "row")}>Delete</button>
-                    <button className="add right" onClick={() => props.on_create?.(idx, "row", true)}>Add right</button>
+                    <button className="add left" onClick={() => props.on_create?.(idx, "column", false)}>Add left</button>
+                    <button className="delete" onClick={() => props.on_delete?.(idx, "column")}>Delete</button>
+                    <button className="add right" onClick={() => props.on_create?.(idx, "column", true)}>Add right</button>
                 </div>
             )
         )}
