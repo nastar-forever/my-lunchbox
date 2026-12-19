@@ -1,6 +1,6 @@
 import { type Compartment, type CompartmentProperties, type Node } from "./compartment";
 import { COMPARTMENT_DEFAULT_PROPS } from "./interface";
-import type { PartSpan } from "./part";
+import type { Part, PartSpan } from "./part";
 
 export type Direction = "column"|"row";
 
@@ -183,6 +183,55 @@ export function find_group_edges(
         }] : []
     })
 }
+
+
+export function find_group_neighbours(
+    root: Compartment,
+    span: PartSpan,
+    dir: Direction,
+    forward: boolean
+): Part[] {
+    const edges = find_group_edges(root, span, dir, forward);
+    if (dir === "row") return edges.map((edge) => edge.neighbour as Part);
+
+    const row = edges[0]?.neighbour as Compartment | undefined;
+    return (
+        row?.children.slice(span.x_addr, span.x_addr + span.x_cols) ?? []
+    ) as Part[]
+}
+
+export function find_address(
+    root: Compartment,
+    id: string
+): Record<"x_addr"|"y_addr", number>|null {
+    const children = root.children as Compartment[];
+    const y_addr = children.findIndex((child) => child.children.some((part) => part.id === id));
+    
+    if (y_addr < 0) return null;
+    const x_addr = children[y_addr].children.findIndex((part) => part.id === id); 
+    return {y_addr, x_addr};
+}
+
+export function find_part_neighbour(
+    root: Compartment,
+    id: string,
+    dir: Direction,
+    forward: boolean
+): Part|null {
+    const address = find_address(root, id);
+    if (address === null) return null;
+
+    return find_group_neighbours(
+        root,
+        {
+            ...address,
+            x_cols: 1,
+            y_rows: 1
+        },
+        dir, forward
+    )[0] ?? null;
+}
+
 
 export function find_linked_edges(
     root: Compartment,

@@ -15,7 +15,7 @@ interface Props {
     ) => void;
 
     on_merge?: (
-        edge: Edge,
+        edges: Edge,
         dir: Direction,
         span: PartSpan,
         forward: boolean

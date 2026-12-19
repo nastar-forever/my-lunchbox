@@ -1,7 +1,7 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, /*type Direction,*/ type Edge, find_span, find_group_edges, find_linked_edges, type Direction } from "./components/typed/finder";
-import { /*create_editable_part,*/ create_part } from "./components/typed/part";
+import { find_anchoring, /*type Direction,*/ type Edge, find_span, find_group_edges, find_linked_edges, type Direction, find_group_neighbours, find_address } from "./components/typed/finder";
+import { /*create_editable_part,*/ create_part, type Part, type PartSpan } from "./components/typed/part";
 import { type Compartment, type Node, create_compartment/*, type Compartment*/ } from "./components/typed/compartment";
 import { calc_shared_new_a_portions, create_resize_profile, EDIT_WRAP_CLASS, type ResizeProfile } from "./components/compartment/helpers";
 
@@ -156,7 +156,7 @@ export default function App() {
     //     </>)
     // }
 
-    const anchoring = find_anchoring(mock_val);
+    const [anchoring, set_anchoring] = useState(find_anchoring(mock_val));
     const spans = Object.fromEntries(
         Object.entries(anchoring).map(
             ([id, val]) => [id, find_span(mock_val, val)]
@@ -259,9 +259,52 @@ export default function App() {
     }
 
 
+    function on_merge(edge: Edge, dir: Direction, span: PartSpan, forward: boolean) {
+        const self = edge.node as Part;
+        const s_size = dir === "row" ? "x_cols" : "y_rows";
+        const s_addr = dir === "row" ? "x_addr" : "y_addr";
+
+        const nodes = find_group_neighbours(mock_val, span, dir, forward);
+        if (nodes.some((node) => node.content.type === "reference")) return; // DOn't allow group x group merge
+
+        let ovw_anchors: Record<string, PartSpan>;
+        if (self.content.type === "reference") {
+            ovw_anchors = produce(anchoring, (group) => {
+                if (!forward) group[self.id][s_addr] -= 1;
+                group[self.id][s_size] += 1;
+            })
+
+        } else {
+            const address = find_address(mock_val, self.id);
+
+            if (address === null) return;
+            
+            ovw_anchors = produce(anchoring, (group) => {
+                group[self.id] = {
+                    ...address,
+                    x_cols: 1,
+                    y_rows: 1,
+                    [s_size]: 2
+                }
+            });
+        }
+
+        set_anchoring(ovw_anchors);
+        mock_set((old) => produce(old, (draft) => {
+            const danodes = find_group_neighbours(draft, span, dir, forward);
+            danodes.forEach((node) => {
+                node.content = {
+                    type: "reference",
+                    anchor_id: self.id
+                }
+            });
+        }))
+    }
+
+
 
     function LunchboxExtraComponents(node: Node) {
-        return (<BranchCompartmentEditControls root={mock_val} node={node} spans={anchoring}
+        return (<BranchCompartmentEditControls root={mock_val} node={node} spans={anchoring} on_merge={on_merge}
             on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
         />)
     }
