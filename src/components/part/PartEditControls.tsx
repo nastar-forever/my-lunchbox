@@ -1,7 +1,7 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { COMPARTMENT_PROPS_DEFINITION, PART_DEFAULT_SETTINGS, PART_SETTINGS_DEFINITION, type AnyDef } from "../typed/interface";
+import { PART_DEFAULT_SETTINGS, PART_SETTINGS_DEFINITION } from "../typed/interface";
 import EditMenuView from "../interface/EditMenuView";
 import PartCreator from "../interface/PartCreator";
 import { type PartContent } from "../typed/part";
@@ -14,6 +14,7 @@ import "../css/part.css";
 interface Props {
     content: PartContent;
     on_change: (content: PartContent) => void;
+
     className?: string;
 };
 

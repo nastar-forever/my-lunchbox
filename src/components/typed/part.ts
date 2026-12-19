@@ -41,10 +41,10 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
 ])
 
 export const Schema_PartSpan = z.object({
-    rows: z.number().int(),
-    cols: z.number().int(),
-    row_addr: z.number().int(),
-    col_addr: z.number().int()
+    y_rows: z.number().int(),
+    x_cols: z.number().int(),
+    y_addr: z.number().int(),
+    x_addr: z.number().int()
 });
 
 export const Schema_Part = z.object({

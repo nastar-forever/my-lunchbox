@@ -1,8 +1,8 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, /*type Direction,*/ type Edge, find_span } from "./components/typed/finder";
-import { create_editable_part, create_part } from "./components/typed/part";
-import { type Node, create_compartment/*, type Compartment*/ } from "./components/typed/compartment";
+import { find_anchoring, /*type Direction,*/ type Edge, find_span, find_group_edges } from "./components/typed/finder";
+import { /*create_editable_part,*/ create_part } from "./components/typed/part";
+import { type Compartment, type Node, create_compartment/*, type Compartment*/ } from "./components/typed/compartment";
 import { calc_new_a_portion, create_resize_profile, EDIT_WRAP_CLASS } from "./components/compartment/helpers";
 
 import "./App.css";
@@ -12,71 +12,56 @@ import "./index.css";
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
 import { resize_pair } from "./components/typed/manipulators";
 
-const n_child = (clen = 1) => create_compartment(
-    100, 100,
-    "row",
-    Array.from({length: clen}, () => ({
-        ...create_editable_part(),
-        size_w: 100 / clen
-    }))
-)
+// const n_child = (clen = 1) => create_compartment(
+//     100, 100,
+//     "row",
+//     Array.from({length: clen}, () => ({
+//         ...create_editable_part(),
+//         size_w: 100 / clen
+//     }))
+// )
 
-const master = create_compartment(
-    70, 50,
-    "column",
-    [n_child()],
-    [],
-    "master"
-)
+// const master = create_compartment(
+//     70, 50,
+//     "column",
+//     [n_child()],
+//     [],
+//     "master"
+// )
 
-const real = {
-    ...create_part(
-        20, 100,
-        {
-            type: "empty"
-        }
-    )
-}
+import { PART_DEFAULT_SETTINGS } from "./components/typed/interface";
+
+const textcontent = (t: string) => ({ ...PART_DEFAULT_SETTINGS.text, text: t });
+const parta = create_part(30, 100, textcontent("A"));
+const partb = create_part(30, 100, textcontent("B"));
+const partc = create_part(30, 100, textcontent("C"));
+const partd = create_part(30, 100, textcontent("D"));
+const new_partref = (anchor_id: string, w: number) => create_part(
+    w, 100, {
+        type: "reference",
+        anchor_id
+    }
+)
 
 const mockmaster = create_compartment(
     70, 50,
     "column",
     [
-        create_compartment(
-            100, 50,
-            "row",
-            [
-                real,
-                create_part(
-                    80, 100,
-                    {
-                        type: "reference",
-                        anchor_id: real.id
-                    }
-                )
-            ]
-        ),
-
-        create_compartment(
-            100, 50,
-            "row",
-            [
-                create_part(
-                    80, 100,
-                    {
-                        type: "reference",
-                        anchor_id: real.id
-                    }
-                ),
-                create_part(
-                    20, 100,
-                    {
-                        type: "reference",
-                        anchor_id: real.id
-                    }
-                )
-            ]
-        )
+        create_compartment(100, 30, "row", [
+            parta,
+            new_partref(parta.id, 40),
+            partb,
+        ]),
+        create_compartment(100, 40, "row", [
+            new_partref(parta.id, 30),
+            new_partref(parta.id, 40),
+            partc,
+        ]),
+        create_compartment(100, 30, "row", [
+            partd,
+            new_partref(partd.id, 40),
+            new_partref(partd.id, 30),
+        ]),
     ],
     [],
     "master"
@@ -85,7 +70,8 @@ const mockmaster = create_compartment(
 
 
 export default function App() {
-    const [master_val, master_set] = useState(master);
+    // const [master_val, master_set] = useState(master);
+    const [mock_val, mock_set] = useState(mockmaster);
     
     // function set_content(id: string, content: PartContent) {
     //     master_set((old) => produce(old, (draft) => {
@@ -174,10 +160,10 @@ export default function App() {
     //     </>)
     // }
 
-    const anchoring = find_anchoring(mockmaster);
+    const anchoring = find_anchoring(mock_val);
     const spans = Object.fromEntries(
         Object.entries(anchoring).map(
-            ([id, val]) => [id, find_span(mockmaster, val)]
+            ([id, val]) => [id, find_span(mock_val, val)]
         )
     );
     
@@ -238,22 +224,33 @@ export default function App() {
     // }
 
     type PEvent = React.PointerEvent<HTMLButtonElement>;
-    function on_grab(event: PEvent, edge: Edge, forward: boolean) {
+    function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
         const get_axis = (ev: PointerEvent) => {
             return edge.parent.direction === "row" ? ev.clientX : ev.clientY;
         }
 
-        const profile = create_resize_profile(get_axis(event.nativeEvent), edge, forward);
-        if (!profile) return;
+        const span = anchoring[owner.id];
+        const edges =
+            span
+            ? find_group_edges(mock_val, span, edge.parent.direction, forward)
+            : [edge];
+        const axis = get_axis(event.nativeEvent);
+
+        const profiles = edges.map((edge) => create_resize_profile(axis, edge, forward));
+        const valid_profiles = profiles.filter((prof) => prof !== null);
+        if (valid_profiles.length <= 0 || valid_profiles.length !== profiles.length) return;
 
         const on_move = (ev: PointerEvent) => {
-            const new_a = calc_new_a_portion(get_axis(ev), profile);
-
-            master_set((old) => resize_pair(
-                old,
-                profile.a_id,
-                profile.b_id,
-                new_a
+            const axis = get_axis(ev);
+            
+            mock_set((old) => valid_profiles.reduce(
+                (acc, prof) => resize_pair(
+                    acc,
+                    prof.a_id,
+                    prof.b_id,
+                    calc_new_a_portion(axis, prof)
+                ),
+                old
             ))
         }
 
@@ -267,8 +264,11 @@ export default function App() {
     }
 
 
+
     function LunchboxExtraComponents(node: Node) {
-        return (<BranchCompartmentEditControls root={master_val} node={node} on_grab={on_grab} />)
+        return (<BranchCompartmentEditControls root={mock_val} node={node}
+            on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
+        />)
     }
 
     return (
@@ -296,7 +296,7 @@ export default function App() {
                 <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
                     <UniversalView
                         className={EDIT_WRAP_CLASS}
-                        node={mockmaster}
+                        node={mock_val}
                         spans={spans}
 
                         extra_components={LunchboxExtraComponents}

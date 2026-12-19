@@ -1,15 +1,15 @@
 import { type Compartment, type CompartmentProperties, type Node } from "./compartment";
 import { COMPARTMENT_DEFAULT_PROPS } from "./interface";
-import type { PartSpan } from "./part";
+import type { Part, PartSpan } from "./part";
 
 export type Direction = "column"|"row";
 
 
 export interface Edge {
-    parent: Compartment;
-    node: Node;
-    neighbour: Node;
-};
+    parent: Compartment
+    node: Node
+    neighbour: Node
+}
 
 export function find_edge(
     root: Compartment,
@@ -96,16 +96,16 @@ export function find_anchoring(root: Compartment): Record<string, PartSpan> { //
                     const ref = seen[col.content.anchor_id];
 
                     groups[col.content.anchor_id] = {
-                        row_addr: ref.row_addr,
-                        col_addr: ref.col_addr,
-                        cols: 1,
-                        rows: 1
+                        y_addr: ref.row_addr,
+                        x_addr: ref.col_addr,
+                        x_cols: 1,
+                        y_rows: 1
                     }
                 }
 
                 const g = groups[col.content.anchor_id]
-                g.rows = Math.max(g.rows, ir - g.row_addr + 1);
-                g.cols = Math.max(g.cols, ic - g.col_addr + 1);
+                g.y_rows = Math.max(g.y_rows, ir - g.y_addr + 1);
+                g.x_cols = Math.max(g.x_cols, ic - g.x_addr + 1);
 
             } else {
                 seen[col.id] = {
@@ -119,6 +119,70 @@ export function find_anchoring(root: Compartment): Record<string, PartSpan> { //
     return groups;
 }
 
+
+export function find_anchoring_nodes(
+    root: Compartment,
+    anchor_id: string,
+    anchoring: Record<string, PartSpan>,
+    include_anchor = true
+): Node[] | null { /// ONLY WORKS WITH THE CURRENT GRID-LIKE HIERARCHY
+    if (!(anchor_id in anchoring)) return null;
+    const g = anchoring[anchor_id];
+
+    const nodes = (
+        (root.children.slice(g.y_addr, g.y_addr + g.y_rows) as Compartment[])
+        .flatMap((row) => (
+            row.children.slice(g.x_addr, g.x_addr + g.x_cols)
+        ))
+    );
+
+    return include_anchor ? nodes : nodes.filter((node) => node.id !== anchor_id);
+}
+
+
+export function find_group_edges(
+    root: Compartment,
+    span: PartSpan,
+    dir: Direction,
+    forward: boolean
+): Edge[] {
+    const children = root.children as Compartment[];
+
+    if (dir === "column") {
+        const node = children[
+            forward
+            ? span.y_addr + span.y_rows - 1
+            : span.y_addr
+        ]
+
+        const neighbour = children[
+            forward
+            ? span.y_addr + span.y_rows
+            : span.y_addr - 1
+        ]
+
+        return neighbour ? [{
+            parent: root,
+            node,
+            neighbour
+        }] : [];
+    }
+
+    const a_idx =
+        forward
+        ? span.x_addr + span.x_cols - 1
+        : span.x_addr;
+    const b_idx = forward ? a_idx + 1 : a_idx - 1;
+
+    return children.slice(span.y_addr, span.y_addr + span.y_rows).flatMap((row) => {
+        const neighbour = row.children[b_idx];
+        return neighbour ? [{
+            parent: row,
+            node: row.children[a_idx],
+            neighbour
+        }] : []
+    })
+}
 
 
 export function span_formula(
@@ -146,17 +210,17 @@ export type SpanStyle = Record<"--start-x"|"--start-y"|"--size-x"|"--size-y", st
 
 export function find_span(root: Compartment, group: PartSpan): SpanStyle {
     const horizontal = span_formula(
-        (root.children[group.row_addr] as Compartment).children,
-        group.col_addr,
+        (root.children[group.y_addr] as Compartment).children,
+        group.x_addr,
         "size_w",
-        group.cols
+        group.x_cols
     )
 
     const vertical = span_formula(
         root.children,
-        group.row_addr,
+        group.y_addr,
         "size_h",
-        group.rows
+        group.y_rows
     )
 
     return {
