@@ -80,43 +80,58 @@ export function find_actual_props(parent: Compartment, id: string): CompartmentP
 }
 
 
+interface Bound {
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+}
 
 export function find_anchoring(root: Compartment): Record<string, PartSpan> { /// ONLY WORKS FOR CURRENT SPECIFIC GRID-LIKE
-    const groups: Record<string, PartSpan> = {};
-    const seen: Record<string, {row_addr: number, col_addr: number}> = {};
+    const bounds: Record<string, Bound> = {};
+    const children = root.children as Compartment[];
 
-    for (const [ir, r] of root.children.entries()) {
-        const row = r as Compartment;
-
-        for (const [ic, col] of row.children.entries()) {
-            if (col.type !== "part") continue;
-
-            if (col.content.type === "reference") {
-                if (!(col.content.anchor_id in groups)) {
-                    const ref = seen[col.content.anchor_id];
-
-                    groups[col.content.anchor_id] = {
-                        y_addr: ref.row_addr,
-                        x_addr: ref.col_addr,
-                        x_cols: 1,
-                        y_rows: 1
-                    }
-                }
-
-                const g = groups[col.content.anchor_id]
-                g.y_rows = Math.max(g.y_rows, ir - g.y_addr + 1);
-                g.x_cols = Math.max(g.x_cols, ic - g.x_addr + 1);
-
-            } else {
-                seen[col.id] = {
-                    row_addr: ir,
-                    col_addr: ic
-                }
+    const extend = (id: string, x: number, y: number) => {
+        const bound = bounds[id]
+        if (!bound) {
+            bounds[id] = {
+                x0: x,
+                y0: y,
+                x1: x,
+                y1: y
             }
+        } else {
+            bound.x0 = Math.min(bound.x0, x);
+            bound.x1 = Math.max(bound.x1, x);
+
+            bound.y0 = Math.min(bound.y0, y);
+            bound.y1 = Math.max(bound.y1, y);
         }
     }
 
-    return groups;
+    children.forEach((child, yidx) => {
+        child.children.forEach((part, xidx) => {
+            if (part.type === "part" && part.content.type === "reference") {
+                extend(part.content.anchor_id, xidx, yidx);
+            }
+        })
+    })
+
+    for (const id of Object.keys(bounds)) {
+        const addr = find_address(root, id);
+        if (addr) extend(id, addr.y_addr, addr.x_addr);
+    }
+
+    return Object.fromEntries(
+        Object.entries(bounds).map(([id, bound]) => [
+            id, {
+                x_addr: bound.x0,
+                y_addr: bound.y0,
+                x_cols: bound.x1 - bound.x0 + 1,
+                y_rows: bound.y1 - bound.y0 + 1
+            }
+        ])
+    )
 }
 
 

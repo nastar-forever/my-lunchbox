@@ -15,10 +15,13 @@ interface Props {
     ) => void;
 
     on_merge?: (
-        edges: Edge,
+        id: string,
         dir: Direction,
-        span: PartSpan,
         forward: boolean
+    ) => void;
+
+    on_unmerge?: (
+        id: string
     ) => void;
 };
 
@@ -32,78 +35,59 @@ export default function BranchCompartmentEditControls(props: Props) {
         return !!edge;
     }
 
-    const _on_merge = (edge: Edge|null, dir: Direction, forward: boolean) => {
-        if (!props.on_merge) return;
-        const span = props.spans[props.node.id];
-        edge && span && props.on_merge(edge, dir, span, forward);
+    const _on_merge = (dir: Direction, forward: boolean) => {
+        props.on_merge?.(props.node.id, dir, forward);
+    };
+
+    const sides = ["left", "right", "top", "bottom"] as const; 
+
+    const dmap: [Direction, boolean, typeof sides[number]][] = [
+        ["row", false, "left"],
+        ["row", true, "right"],
+        ["column", false, "top"],
+        ["column", true, "bottom"]
+    ]
+
+    const edges = {
+        left: find_edge(props.root, props.node.id, "row", false),
+        right: find_edge(props.root, props.node.id, "row", true),
+        top: find_edge(props.root, props.node.id, "column", false),
+        bottom: find_edge(props.root, props.node.id, "column", true)
     }
 
-    const left_edge = find_edge(props.root, props.node.id, "row", false);
-    const right_edge = find_edge(props.root, props.node.id, "row", true);
-    const top_edge = find_edge(props.root, props.node.id, "column", false);
-    const bottom_edge = find_edge(props.root, props.node.id, "column", true);
+    const ables = {
+        left: is_able("row", false, edges["left"]),
+        right: is_able("row", true, edges["right"]),
+        top: is_able("column", false, edges["top"]),
+        bottom: is_able("column", true, edges["bottom"])
+    }
 
-    const left_able = is_able("row", false, left_edge);
-    const right_able = is_able("row", true, right_edge);
-    const top_able = is_able("column", false, top_edge);
-    const bottom_able = is_able("column", true, bottom_edge);
+    const dirmark = "<>^v";
 
     return (
         <div className="branch controlswrap">
-            <div className="branch control left">
-                <button
-                    className="grab"
-                    disabled={!left_able}
-                    onPointerDown={(ev) => left_edge && props.on_grab?.(ev, left_edge, false)}
-                >.</button>
+            {dmap.map(([dir, forward, side], idx) => (
+                <div key={idx} className={"branch control " + side}>
+                    <button
+                        className="grab"
+                        disabled={!ables[side]}
+                        onPointerDown={(ev) => edges[side] && props.on_grab?.(ev, edges[side], forward)}
+                    >.</button>
 
-                <button
-                    className="merge"
-                    disabled={!left_able}
-                    onClick={() => _on_merge(left_edge, "row", false)}
-                >&lt;</button>
-            </div>
+                    <button
+                        className="merge"
+                        disabled={!ables[side]}
+                        onPointerDown={() => _on_merge(dir, forward)}
+                    >{dirmark[idx]}</button>
+                </div>
+            ))}
 
-            <div className="branch control right">
+            <div className="branch control center">
                 <button
-                    className="grab"
-                    disabled={!right_able}
-                    onPointerDown={(ev) => right_edge && props.on_grab?.(ev, right_edge, true)}
-                >.</button>
-
-                <button
-                    className="merge"
-                    disabled={!right_able}
-                    onClick={() => _on_merge(right_edge, "row", true)}
-                >&gt;</button>
-            </div>
-
-            <div className="branch control top">
-                <button
-                    className="grab"
-                    disabled={!top_able}
-                    onPointerDown={(ev) => top_edge && props.on_grab?.(ev, top_edge, false)}
-                >.</button>
-
-                <button
-                    className="merge"
-                    disabled={!top_able}
-                    onClick={() => _on_merge(top_edge, "column", false)}
-                >^</button>
-            </div>
-
-            <div className="branch control bottom">
-                <button
-                    className="grab"
-                    disabled={!bottom_able}
-                    onPointerDown={(ev) => bottom_edge && props.on_grab?.(ev, bottom_edge, true)}
-                >.</button>
-
-                <button
-                    className="merge"
-                    disabled={!bottom_able}
-                    onClick={() => _on_merge(bottom_edge, "column", true)}
-                >v</button>
+                    className="unmerge"
+                    disabled={!(props.node.id in props.spans)}
+                    onClick={() => props.on_unmerge?.(props.node.id)}
+                >Unmerge</button>
             </div>
         </div>
     )
