@@ -16,19 +16,44 @@ type Props = {
 
 export default function PartView({ span, node, className, extra_components}: Props) {
     if (node.type !== "part") return null;
-    const classes = className ? [...C_PART, className] : C_PART;
+    const classes = [...C_PART, (className ?? "")];
 
-    if (node.content.type === "reference") classes.push("hidden");
-    if (span) classes.push("anchor");
 
-    return (
-        <div {...extract_props(
-            node,
-            classes,
-            span ? span as CSSProperties : size_vars(node)
-        )}>
+    const body = (
+        <>
             <PartContentView content={node.content} />
             {extra_components?.(node)}
+        </>
+    )
+
+    if (node.content.type === "reference") classes.push("hidden");
+    if (node.content.type === "reference" || !span) return (
+        <div {...extract_props(
+            node,
+            [...classes],
+            size_vars(node)
+        )}>
+            {!span ? body : null}
         </div>
     );
+
+    return (
+        <>
+            <div {...extract_props(
+                node,
+                [...classes, "hidden"],
+                size_vars(node)
+            )}></div>
+
+            <div {...extract_props(
+                node,
+                [...classes, "anchor"],
+                span as CSSProperties
+            )}
+                data-id={undefined}
+            >
+                {body}
+            </div>
+        </>
+    )
 }

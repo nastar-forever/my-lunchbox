@@ -1,6 +1,6 @@
 import { type Compartment, type CompartmentProperties, type Node } from "./compartment";
 import { COMPARTMENT_DEFAULT_PROPS } from "./interface";
-import type { Part, PartSpan } from "./part";
+import type { PartSpan } from "./part";
 
 export type Direction = "column"|"row";
 
@@ -182,6 +182,68 @@ export function find_group_edges(
             neighbour
         }] : []
     })
+}
+
+export function find_linked_edges(
+    root: Compartment,
+    spans: PartSpan[],
+    edge: Edge
+): Edge[] {
+    const children = edge.parent.children;
+    const first = Math.min(
+        children.indexOf(edge.node),
+        children.indexOf(edge.neighbour)
+    );
+
+    if (edge.parent.direction === "column") {
+        return [{
+            parent: edge.parent,
+            node: children[first],
+            neighbour: children[first + 1]
+        }];
+    }
+
+    const rows = root.children as Compartment[]
+    const touching_spans = spans.filter((span) => (
+        span.x_addr + span.x_cols - 1 === first || span.x_addr === first + 1
+    ));
+
+    const linked_idxs = new Set([rows.findIndex((row) => row.id === edge.parent.id)]);
+    let grow = true;
+
+    while (grow) {
+        grow = false;
+
+        for (const tspan of touching_spans) {
+            const covered = Array.from(
+                {length: tspan.y_rows},
+                (_, idx) => tspan.y_addr + idx
+            );
+
+            if (!covered.some((c) => linked_idxs.has(c))) continue;
+            
+            for (const c of covered) {    
+                if (!linked_idxs.has(c)) {
+                    linked_idxs.add(c);
+                    grow = true;
+                }
+            }
+        }
+    }
+
+
+    return [...linked_idxs]
+        .sort((a, b) => a - b)
+        .flatMap((ridx) => {
+            const row = rows[ridx];
+            const node = row.children[first];
+            const neighbour = row.children[first + 1];
+            return node && neighbour ? [{
+                parent: row,
+                node,
+                neighbour
+            }] : [];
+        })
 }
 
 

@@ -1,9 +1,9 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, /*type Direction,*/ type Edge, find_span, find_group_edges } from "./components/typed/finder";
+import { find_anchoring, /*type Direction,*/ type Edge, find_span, find_group_edges, find_linked_edges, type Direction } from "./components/typed/finder";
 import { /*create_editable_part,*/ create_part } from "./components/typed/part";
 import { type Compartment, type Node, create_compartment/*, type Compartment*/ } from "./components/typed/compartment";
-import { calc_new_a_portion, create_resize_profile, EDIT_WRAP_CLASS } from "./components/compartment/helpers";
+import { calc_shared_new_a_portions, create_resize_profile, EDIT_WRAP_CLASS, type ResizeProfile } from "./components/compartment/helpers";
 
 import "./App.css";
 import "./index.css";
@@ -30,6 +30,7 @@ import { resize_pair } from "./components/typed/manipulators";
 // )
 
 import { PART_DEFAULT_SETTINGS } from "./components/typed/interface";
+import { produce } from "immer";
 
 const textcontent = (t: string) => ({ ...PART_DEFAULT_SETTINGS.text, text: t });
 const parta = create_part(30, 100, textcontent("A"));
@@ -47,20 +48,15 @@ const mockmaster = create_compartment(
     70, 50,
     "column",
     [
-        create_compartment(100, 30, "row", [
+        create_compartment(100, 50, "row", [
             parta,
             new_partref(parta.id, 40),
             partb,
         ]),
-        create_compartment(100, 40, "row", [
+        create_compartment(100, 50, "row", [
             new_partref(parta.id, 30),
             new_partref(parta.id, 40),
             partc,
-        ]),
-        create_compartment(100, 30, "row", [
-            partd,
-            new_partref(partd.id, 40),
-            new_partref(partd.id, 30),
         ]),
     ],
     [],
@@ -225,33 +221,32 @@ export default function App() {
 
     type PEvent = React.PointerEvent<HTMLButtonElement>;
     function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
+        const dir = edge.parent.direction;
         const get_axis = (ev: PointerEvent) => {
-            return edge.parent.direction === "row" ? ev.clientX : ev.clientY;
+            return dir === "row" ? ev.clientX : ev.clientY;
         }
 
         const span = anchoring[owner.id];
-        const edges =
+        const seed =
             span
-            ? find_group_edges(mock_val, span, edge.parent.direction, forward)
-            : [edge];
+            ? find_group_edges(mock_val, span, dir, forward)[0]
+            : edge;
+        if (!seed) return;
+
+        const edges = find_linked_edges(mock_val, Object.values(anchoring), seed);
         const axis = get_axis(event.nativeEvent);
 
-        const profiles = edges.map((edge) => create_resize_profile(axis, edge, forward));
-        const valid_profiles = profiles.filter((prof) => prof !== null);
-        if (valid_profiles.length <= 0 || valid_profiles.length !== profiles.length) return;
+        const profiles = edges.map((edge) => create_resize_profile(axis, edge, true));
+        if (profiles.length === 0 || profiles.some((prof) => prof === null)) return;
+        const real_profiles = profiles as ResizeProfile[]
 
         const on_move = (ev: PointerEvent) => {
-            const axis = get_axis(ev);
-            
-            mock_set((old) => valid_profiles.reduce(
-                (acc, prof) => resize_pair(
-                    acc,
-                    prof.a_id,
-                    prof.b_id,
-                    calc_new_a_portion(axis, prof)
-                ),
+            const new_as = calc_shared_new_a_portions(get_axis(ev), real_profiles);
+
+            mock_set((old) => real_profiles.reduce(
+                (acc, prof, idx) => resize_pair(acc, prof.a_id, prof.b_id, new_as[idx]),
                 old
-            ))
+            ));
         }
 
         const on_release = () => {
@@ -266,7 +261,7 @@ export default function App() {
 
 
     function LunchboxExtraComponents(node: Node) {
-        return (<BranchCompartmentEditControls root={mock_val} node={node}
+        return (<BranchCompartmentEditControls root={mock_val} node={node} spans={anchoring}
             on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
         />)
     }

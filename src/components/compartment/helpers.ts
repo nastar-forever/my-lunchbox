@@ -55,6 +55,18 @@ export function calc_new_a_portion(
 }
 
 
+export function calc_shared_new_a_portions( /// DON'T ASK ME HOW THIS WORKS.
+    axis: number,
+    profiles: ResizeProfile[]
+): number[] {
+    const delta = (axis - profiles[0].start) / profiles[0].px_per_portion;
+    const lowest_d = Math.max(...profiles.map((prof) => prof.min_por - prof.a_por));
+    const highest_d = Math.min(...profiles.map((prof) => prof.total_por - prof.min_por - prof.a_por));
+    const clamped_d = clamp(delta, lowest_d, highest_d);
+    return profiles.map((prof) => prof.a_por + clamped_d);
+}
+
+
 export function overrides_to_vars(override: CompartmentOverrides): Record<string, string> {
     const vars: Record<string, string> = {};
 
