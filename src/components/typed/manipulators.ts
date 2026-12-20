@@ -1,8 +1,8 @@
 import { produce } from "immer";
 
-import { type Part } from "./part";
-import { type Direction, find_parent } from "./finder";
-import { create_compartment, type Compartment, type Node } from "./compartment";
+import { type Part, type PartSpan } from "./part";
+import { type Direction, type Edge, find_linked_edges, find_parent } from "./finder";
+import { create_compartment, MIN_POR, type Compartment, type Node } from "./compartment";
 
 
 export function split_node(
@@ -107,4 +107,49 @@ export function resize_pair(
         a[s] = new_a_por;
         b[s] = total - new_a_por;
     })
+}
+
+
+function pos_before(row: Compartment, col: number) {
+    return row.children.slice(0, col).reduce((acc, part) => acc + part.size_w, 0);
+}
+
+export function align_span(
+    root: Compartment,
+    spans_registry: PartSpan[],
+    span: PartSpan,
+    y_row: number
+): Compartment | null {
+    const parts = (root.children[0] as Compartment).children.length;
+    const ref_id = root.children[y_row].id;
+    let result = root;
+
+    for (const range of [span.x_addr, span.x_addr + span.x_cols]) {
+        if (range <= 0 || range >= parts) continue;
+        const target = pos_before(root.children[y_row] as Compartment, range);
+
+        for (let ridx = span.y_addr; ridx < span.y_addr + span.y_rows; ridx++) {
+            const row = result.children[ridx] as Compartment;
+            const delta = target - pos_before(row, range);
+            if (Math.abs(delta) < 1e-6) continue;
+
+            const edge: Edge = {
+                parent: row,
+                node: row.children[range - 1],
+                neighbour: row.children[range]
+            };
+            const group = find_linked_edges(result, spans_registry, edge);
+            if (group.some((edge) => edge.parent.id === ref_id)) return null;
+
+            for (const edge of group) {
+                const total = edge.node.size_w + edge.neighbour.size_w;
+                const new_a = edge.node.size_w + delta;
+
+                if (new_a < MIN_POR || total - new_a < MIN_POR) return null;
+                result = resize_pair(result, edge.node.id, edge.neighbour.id, new_a);
+            }
+        }
+    }
+
+    return result;
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { Schema_Part, type Part } from "./part";
 
+export const MIN_POR = 2;
 
 export const Schema_CompartmentProperties = z.object({
     depth: z.number(), // in rem
