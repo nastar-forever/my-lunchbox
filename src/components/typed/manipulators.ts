@@ -1,7 +1,7 @@
 import { produce } from "immer";
 
-import { type Part, type PartSpan } from "./part";
-import { type Direction, type Edge, find_linked_edges, find_parent } from "./finder";
+import { type Part, type PartContent, type PartSpan } from "./part";
+import { type Direction, type Edge, find_address, find_linked_edges, find_node, find_parent } from "./finder";
 import { create_compartment, MIN_POR, type Compartment, type Node } from "./compartment";
 
 
@@ -82,6 +82,86 @@ export function merge_nodes(
             grandfather.children[owner_idx] = stay;
         }
     })
+}
+
+export function delete_line(
+    root: Compartment,
+    anchoring: Record<string, PartSpan>,
+    dir: Direction,
+    idx: number
+): [Compartment, Record<string, PartSpan>] { // root and anchoring
+    const s_addr = dir === "row" ? "y_addr" : "x_addr";
+    const s_size = dir === "row" ? "y_rows" : "x_cols";
+
+    const new_anchors: Record<string, PartSpan> = {}
+    const orphans: [string, PartContent][] = [];
+
+    for (const [id, span] of Object.entries(anchoring)) {
+        if (idx >= span[s_addr] + span[s_size]) {
+            new_anchors[id] = span;
+            continue
+
+        } else if (idx < span[s_addr]) {
+            new_anchors[id] = {
+                ...span,
+                [s_size]: span[s_size] - 1
+            };
+
+            continue
+        } else if (span[s_size] === 1) continue;
+
+        new_anchors[id] = {
+            ...span,
+            [s_size]: span[s_size] - 1
+        };
+
+        if (find_address(root, id)?.[s_addr] === idx) {
+            orphans.push([
+                id,
+                (find_node(root, id) as Part).content
+            ]);
+        }
+    }
+
+
+    const new_root = produce(root, (draft) => {
+        const deletor = (comp: Compartment, sel: "size_h"|"size_w") => {
+            const shares = 100 / (100 - comp.children[idx][sel]);
+            comp.children.splice(idx, 1);
+            comp.children.forEach((child) => {
+                child[sel] *= shares;
+            })
+        }
+
+        if (dir === "row") {
+            deletor(draft, "size_h")
+        } else {
+            (draft.children as Compartment[]).forEach((row) => deletor(row, "size_w"));
+        }
+
+        for (const [id, content] of orphans) {
+            const span = new_anchors[id];
+            const replacer = (draft.children[span.y_addr] as Compartment).children[span.x_addr] as Part;
+
+            replacer.content = content;
+            new_anchors[replacer.id] = span;
+            delete new_anchors[id];
+
+            for (const row of draft.children as Compartment[]) {
+                for (const part of row.children as Part[]) {
+                    if (part.content.type === "reference" && part.content.anchor_id === id) {
+                        part.content.anchor_id = replacer.id;
+                    }
+                }
+            }
+        }
+
+        for (const [id, span] of Object.entries(new_anchors)) {
+            if (span.x_cols === 1 && span.y_rows === 1) delete new_anchors[id];
+        }
+    })
+
+    return [new_root, new_anchors];
 }
 
 

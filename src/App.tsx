@@ -1,7 +1,7 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
 import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node } from "./components/typed/finder";
-import { create_editable_part, create_part, type Part, type PartSpan } from "./components/typed/part";
+import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
 import { type Compartment, type Node, create_compartment } from "./components/typed/compartment";
 import { calc_shared_new_a_portions, create_resize_profile, EDIT_WRAP_CLASS, type ResizeProfile } from "./components/compartment/helpers";
 
@@ -9,7 +9,7 @@ import "./App.css";
 import "./index.css";
 import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
-import { align_span, resize_pair } from "./components/typed/manipulators";
+import { align_span, delete_line, resize_pair } from "./components/typed/manipulators";
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -29,6 +29,7 @@ const master = create_compartment(
 )
 
 import { produce } from "immer";
+import { shift_anchoring } from "./components/part/helpers";
 
 // const textcontent = (t: string) => ({ ...PART_DEFAULT_SETTINGS.text, text: t });
 // const parta = create_part(30, 100, textcontent("A"));
@@ -137,57 +138,57 @@ export default function App() {
     function on_create(idx: number, dir: Direction, forward: boolean) {
         const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
         const collen = (master_val.children[0] as Compartment).children.length;
-        
+
+        const address = forward ? idx + 1 : idx;
+        const new_anchors = shift_anchoring(anchoring, dir, address);
+
         const insert = (comp: Compartment, factory: () => Node) => {
             const s = dir === "row" ? "size_h" : "size_w";
             const share = 1 / (comp.children.length + 1);
             const remnants = 1 - share;
-            
-            comp.children.forEach((child) => {
-                child[s] *= remnants;
-            })
 
+            comp.children.forEach((child) => { child[s] *= remnants; });
             comp.children.splice(idx, 1, ...pair(
                 comp.children[idx],
-                {...factory(), [s]: 100 * share}
+                { ...factory(), [s]: 100 * share }
             ));
-        }
+        };
 
+
+        set_anchoring(new_anchors);
         master_set((old) => produce(old, (draft) => {
             if (dir === "column") {
-                draft.children.map((c) => {
-                    const child = c as Compartment;
-                    insert(child, create_editable_part);
-                })
-            
+                (draft.children as Compartment[]).forEach((row) => insert(row, create_editable_part));
             } else {
-                insert(draft, () => n_child(collen))
+                insert(draft, () => n_child(collen));
             }
-        }))
+
+
+            for (const [id, span] of Object.entries(new_anchors)) {
+                const prev = anchoring[id];
+
+                if (span.x_cols === prev.x_cols && span.y_rows === prev.y_rows) continue;
+                const content_ref = { type: "reference", anchor_id: id } as const;
+
+                if (dir === "row") {
+                    const row = draft.children[address] as Compartment;
+                    row.children.slice(span.x_addr, span.x_addr + span.x_cols).forEach((part) => {
+                        (part as Part).content = content_ref;
+                    });
+
+                } else {
+                    (draft.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows).forEach((row) => {
+                        (row.children[address] as Part).content = content_ref;
+                    });
+                }
+            }
+        }));
     }
 
     function on_delete(idx: number, dir: Direction) {
-        const deletor = (comp: Compartment, sel: "size_h"|"size_w") => {
-            const shares = 100 / (100 - comp.children[idx][sel]);
-
-            comp.children.splice(idx, 1);
-            comp.children.forEach((child) => {
-                child[sel] *= shares
-            });
-        }
-
-        master_set((old) => produce(old, (draft) => {
-            if (dir === "row") {
-                deletor(draft, "size_h");
-
-            } else {
-                const children = draft.children as Compartment[];
-
-                children.forEach((child) => {
-                    deletor(child, "size_w");
-                })
-            }
-        }) )
+        const [new_master, new_anchors] = delete_line(master_val, anchoring, dir, idx);
+        master_set(new_master);
+        set_anchoring(new_anchors);
     }
 
     type PEvent = React.PointerEvent<HTMLButtonElement>;
@@ -244,7 +245,22 @@ export default function App() {
         };
 
         const nodes = find_group_neighbours(master_val, span, dir, forward);
-        if (nodes.length === 0) return;
+
+        // In the case of virgin part
+        if (!(id in anchoring)) {
+            const target = nodes[0];
+            const anchor_id =
+                target.content.type === "reference"
+                ? target.content.anchor_id
+                : (
+                    target.id in anchoring
+                    ? target.id
+                    : null
+                );
+
+            if (anchor_id) return on_merge(anchor_id, dir, !forward);
+        }
+
         if (nodes.some(
             (node) => node.content.type === "reference" || node.id in anchoring
         )) return;

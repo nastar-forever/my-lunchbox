@@ -119,7 +119,7 @@ export function find_anchoring(root: Compartment): Record<string, PartSpan> { //
 
     for (const id of Object.keys(bounds)) {
         const addr = find_address(root, id);
-        if (addr) extend(id, addr.y_addr, addr.x_addr);
+        if (addr) extend(id, addr.x_addr, addr.y_addr);
     }
 
     return Object.fromEntries(
