@@ -1,4 +1,5 @@
-import { type Compartment, type CompartmentOverrides, type Node } from "../typed/compartment";
+import { type CompartmentOverrides } from "../typed/properties";
+import { type Compartment, type Node } from "../typed/compartment";
 import { find_actual_props, find_edge, type Direction, type Edge } from "../typed/finder";
 
 import "../../index.css";
