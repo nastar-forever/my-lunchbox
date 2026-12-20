@@ -1,62 +1,13 @@
-import "../index.css";
-import "./css/EditableCompartment.css";
+import { type Compartment, type CompartmentOverrides, type Node } from "../typed/compartment";
+import { find_actual_props, find_edge, type Direction, type Edge } from "../typed/finder";
 
-import { find_edge, size_of, type Compartment, type Direction, type Edge, type Node} from "./components";
-import { clamp } from "./helpers";
-// import {PartView} from "./Compartments";
-
-export const EDIT_WRAP_CLASS = "editwrap"
-
-export interface ResizeProfile {
-    a_id: string,
-    a_por: number,
-    start: number,
-    px_per_portion: number,
-    b_id: string,
-    total_por: number,
-    min_por: number
-}
-
-export function create_resize_profile(
-    axis: number, // clientX or clientY
-    edge: Edge,
-    forward: boolean,
-    min_px: number = 20
-): ResizeProfile | null {
-    const [a, b] = forward ? [edge.node, edge.neighbour] : [edge.neighbour, edge.node];
-
-    const s1 = edge.parent.direction === "row" ? "size_w" : "size_h";
-    const s2 = edge.parent.direction === "row" ? "width": "height";
-
-    // console.log(a);
-    // console.log(size_of(a.id));
-    // console.log(document.querySelector(`[data-id="${a.id}]`))
-
-    const total_por = a[s1] + b[s1];
-    const px_per_portion = (size_of(a.id)![s2] + size_of(b.id)![s2]) / total_por;
-    const min_por = min_px / px_per_portion;
-
-    if (total_por < 2 * min_por) return null;
-
-    return {
-        a_id: a.id,
-        b_id: b.id,
-        start: axis,
-        a_por: a[s1],
-        total_por,
-        px_per_portion,
-        min_por
-    };
-}
-
-export function calc_new_a_portion(
-    axis: number,
-    profile: ResizeProfile
-): number {
-    const delta_por = (axis - profile.start) / profile.px_per_portion;
-    return clamp(profile.a_por + delta_por, profile.min_por, profile.total_por - profile.min_por);
-}
-
+import "../../index.css";
+import "../css/compartment.css";
+import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { fit_to_screen } from "../interface/helpers";
+import { COMPARTMENT_PROPS_DEFINITION } from "../typed/interface";
+import EditMenuView from "../interface/EditMenuView";
 
 interface Props {
     root: Compartment,
@@ -68,16 +19,40 @@ interface Props {
         edge: Edge,
         at_after: boolean
     ) => void;
+
+    on_override?: (override: CompartmentOverrides) => void;
+    allow_compartment_edit?: boolean;
 }
 
-export function CompartmentEditControls(props: Props) {
+
+export default function CompartmentEditControls(props: Props) {
     const left_edge = find_edge(props.root, props.node.id, "row", false);
     const right_edge = find_edge(props.root, props.node.id, "row", true);
     const top_edge = find_edge(props.root, props.node.id, "column", false);
     const bottom_edge = find_edge(props.root, props.node.id, "column", true);
 
+    const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+    useEffect(() => {
+        if (!menu_pos) return;
+
+        function on_pointer_down(e: PointerEvent) {
+            const inside = (e.target as Element).closest(".editmenu-view");
+            if (!inside) set_menu_pos(null);
+        }
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [menu_pos])
+
     return (
+        <>
         <div className="controlswrap">
+            {props.allow_compartment_edit ? <button
+                className={"edit control" + (props.allow_compartment_edit ? "" : "")}
+                onClick={(e) => set_menu_pos(props.allow_compartment_edit ? [e.clientX, e.clientY] : null)}>
+                Edit Compartment
+            </button> : null}
+
             <button className="delete control" onClick={props.on_delete}>Delete</button>
 
             <div className="left side control">
@@ -112,5 +87,26 @@ export function CompartmentEditControls(props: Props) {
                 <button className="split" onClick={() => {props.on_split?.("column", true)}}>+</button>
             </div>
         </div>
+
+
+        {menu_pos && createPortal(
+            <div
+                className="editmenu-view"
+                style={{
+                    "--x": menu_pos[0] + "px",
+                    "--y": menu_pos[1] + "px"
+                } as CSSProperties}
+                ref={fit_to_screen}
+            >
+                {props.allow_compartment_edit ? <EditMenuView
+                    definitions={COMPARTMENT_PROPS_DEFINITION}
+                    values={find_actual_props(props.root, props.node.id)}
+                    on_change={(key, val) => props.on_override?.({
+                        [key]: val
+                    })}
+                /> : null}
+            </div>, document.body
+        )}
+        </>
     );
 }

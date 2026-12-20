@@ -5,3 +5,9 @@ export function clamp(
 ): number {
     return Math.min(Math.max(value, min), max);
 }
+
+export function size_of(id: string): DOMRect|undefined {
+    const el = document.querySelector(`[data-id="${id}"]`);
+    // console.log(id, el);
+    return el?.getBoundingClientRect();
+}

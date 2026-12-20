@@ -1,20 +1,3 @@
-.editpart {
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1;
-}
-
-.editwrap:hover > .editpart {
-    display: block;
-}
-
-.editpart > .control:disabled {
-    display: none;
-}
-
 .setting-view {
     display: flex;
     flex-direction: row;
@@ -43,6 +26,22 @@
 
     max-height: 40vh;
     overflow-y: auto;
+}
+
+.editmenu-view.color-interactor {
+    max-width:max-content;
+    overflow-x: hidden;
+}
+
+.bttn-color-interactor {
+    width: 2rem;
+    height: 2rem;
+    background-color: var(--color);
+    border: none;
+}
+
+.bttn-color-interactor:hover {
+    border: 1px solid black;
 }
 
 .editmenu-setting-view {
