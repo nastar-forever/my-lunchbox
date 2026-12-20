@@ -5,7 +5,7 @@ import type { Direction } from "../typed/finder";
 import type { PartSpan } from "../typed/part";
 
 export function extract_props(node: Node, extra_classes: string[] = [], extra_styles: React.CSSProperties = {}) {
-    const own_vars = node.type === "part" ? {} : overrides_to_vars(node.properties);
+    const own_vars = overrides_to_vars(node);
 
     return {
         className: node.classes.concat(extra_classes).join(" "),

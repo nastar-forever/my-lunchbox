@@ -1,17 +1,9 @@
 import { z } from "zod";
 
 import { Schema_Part, type Part } from "./part";
+import { Schema_CompartmentOverrides, type CompartmentOverrides } from "./properties";
 
 export const MIN_POR = 2;
-
-export const Schema_CompartmentProperties = z.object({
-    depth: z.number(), // in rem
-    gap: z.number(),
-    rounding: z.number(),
-    wall_color: z.string().regex(/^#[0-9a-fA-F]{8}$/), // 1st color
-    compartment_color: z.string().regex(/^#[0-9a-fA-F]{8}$/) // 2nd color
-})
-export const Schema_CompartmentOverrides = Schema_CompartmentProperties.partial();
 
 export const Schema_Compartment = z.object({
     id: z.string(),
@@ -24,11 +16,8 @@ export const Schema_Compartment = z.object({
     properties: Schema_CompartmentOverrides,
     get children() {return Schema_Children}
 })
-
 export const Schema_Children = z.array(z.union([Schema_Compartment, Schema_Part]));
 
-export type CompartmentProperties = z.infer<typeof Schema_CompartmentProperties>;
-export type CompartmentOverrides = z.infer<typeof Schema_CompartmentOverrides>;
 
 export type Compartment = z.infer<typeof Schema_Compartment>;
 export type Children = z.infer<typeof Schema_Children>;

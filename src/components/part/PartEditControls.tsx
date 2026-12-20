@@ -14,13 +14,17 @@ import "../css/part.css";
 interface Props {
     content: PartContent;
     on_change: (content: PartContent) => void;
+    on_delete: (content: PartContent) => void;
 
     className?: string;
 };
 
 export function PartEditControls(props: Props) {
     const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
-    const is_empty = props.content.type === "empty";
+    const content = props.content;
+    if (content.type === "reference") return null;
+
+    const is_empty = content.type === "empty";
 
     useEffect(() => {
         if (!menu_pos) return;
@@ -37,8 +41,13 @@ export function PartEditControls(props: Props) {
     return (
         <div className={"editpart " + props.className}>
             <button onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
-                {props.content.type === "empty" ? "+ Add" : "Edit Content"}
+                {content.type === "empty" ? "+ Add" : "Edit Content"}
             </button>
+
+            <button className="control"
+                onClick={() => props.on_delete(content)}
+                disabled={content.type === "empty"}
+            >Delete Content</button>
 
             {menu_pos && is_empty && (
                 <PartCreator
@@ -66,11 +75,11 @@ export function PartEditControls(props: Props) {
                 >
                     <button onClick={() => set_menu_pos(null)}>Close</button>
                     <EditMenuView 
-                        definitions={PART_SETTINGS_DEFINITION[props.content.type]}
-                        values={props.content}
+                        definitions={PART_SETTINGS_DEFINITION[content.type]}
+                        values={content}
 
                         on_change={(key, val) => {
-                            props.on_change({...props.content, [key]: val})
+                            props.on_change({...content, [key]: val})
                         }}
                     />
                 </div>, document.body

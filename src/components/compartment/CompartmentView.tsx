@@ -6,6 +6,7 @@ import "../../index.css";
 import "../css/compartment.css";
 import type { SpanStyle } from "../typed/finder";
 import type { CSSProperties } from "react";
+import { overrides_to_vars, WRAP_VARS } from "./helpers";
 
 interface Props {
     spans?: Record<string, SpanStyle>,
@@ -17,9 +18,22 @@ interface Props {
 
 export default function CompartmentView({ compawrap_styles, spans, node, className, extra_components}: Props) {
     const ext_classes = className ? className.split(" ") : [""];
+    const wrap_vars = Object.fromEntries(
+        Object.entries(overrides_to_vars(node))
+            .filter(([key]) => WRAP_VARS.includes(key))
+            .map(([key, val]) => [`--${key}`, val])
+    );
 
     return (
-        <div className="compawrap" style={{...compawrap_styles, ...size_vars(node)}}>
+        <div
+            className="compawrap"
+            style={{
+                ...compawrap_styles,
+                ...wrap_vars,
+                ...size_vars(node)
+            }}
+        >
+
             <div {...extract_props(
                 node,
                 [...C_COMPARTMENT, node.direction, node.type, ...ext_classes]

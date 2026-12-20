@@ -19,7 +19,6 @@
 .part {
     align-items: center;
     justify-content: center;
-    border-radius: var(--lunchbox-border-radius);
     /* background-color: color-mix(in srgb, var(--background-color) 100%, var(--lunchbox-2nd-color) 100%); */
     background:
         linear-gradient(var(--lunchbox-2nd-color), var(--lunchbox-2nd-color)),
@@ -29,6 +28,13 @@
     margin: calc(var(--lunchbox-gap));
     outline: calc(var(--lunchbox-gap)) solid var(--lunchbox-color);
     position: relative;
+
+    --r-tl: var(--sharp-tl, var(--lunchbox-border-radius));
+    --r-tr: var(--sharp-tr, var(--lunchbox-border-radius));
+    --r-br: var(--sharp-br, var(--lunchbox-border-radius));
+    --r-bl: var(--sharp-bl, var(--lunchbox-border-radius));
+
+    border-radius: var(--r-tl) var(--r-tr) var(--r-br) var(--r-bl);
 }
 
 
@@ -38,6 +44,7 @@
 
 .part.anchor {
     position: absolute;
+    margin: 0;
     left: var(--start-x);
     top: var(--start-y);
     width: var(--size-x);

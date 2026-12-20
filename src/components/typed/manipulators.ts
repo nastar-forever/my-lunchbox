@@ -3,6 +3,7 @@ import { produce } from "immer";
 import { type Part, type PartContent, type PartSpan } from "./part";
 import { type Direction, type Edge, find_address, find_linked_edges, find_node, find_parent } from "./finder";
 import { create_compartment, MIN_POR, type Compartment, type Node } from "./compartment";
+import type { CompartmentOverrides } from "./properties";
 
 
 export function split_node(
@@ -94,7 +95,7 @@ export function delete_line(
     const s_size = dir === "row" ? "y_rows" : "x_cols";
 
     const new_anchors: Record<string, PartSpan> = {}
-    const orphans: [string, PartContent][] = [];
+    const orphans: [string, PartContent, CompartmentOverrides][] = [];
 
     for (const [id, span] of Object.entries(anchoring)) {
         if (idx >= span[s_addr] + span[s_size]) {
@@ -116,10 +117,8 @@ export function delete_line(
         };
 
         if (find_address(root, id)?.[s_addr] === idx) {
-            orphans.push([
-                id,
-                (find_node(root, id) as Part).content
-            ]);
+            const anchor = find_node(root, id) as Part;
+            orphans.push([id, anchor.content, anchor.properties]);
         }
     }
 
@@ -139,11 +138,12 @@ export function delete_line(
             (draft.children as Compartment[]).forEach((row) => deletor(row, "size_w"));
         }
 
-        for (const [id, content] of orphans) {
+        for (const [id, content, properties] of orphans) {
             const span = new_anchors[id];
             const replacer = (draft.children[span.y_addr] as Compartment).children[span.x_addr] as Part;
 
             replacer.content = content;
+            replacer.properties = properties;
             new_anchors[replacer.id] = span;
             delete new_anchors[id];
 
@@ -232,4 +232,41 @@ export function align_span(
     }
 
     return result;
+}
+
+
+export function resize_tracks(
+    root: Compartment,
+    a_ids: string[],
+    b_ids: string[],
+    new_a_por: number
+): Compartment {
+    return produce(root, (draft) => {
+        const owner = find_parent(draft, a_ids[0]);
+        if (!owner) return;
+
+        const pick = (ids: string[]) => ids
+            .map((id) => owner.children.find((child) => child.id === id))
+            .filter((node): node is Node => !!node);
+        const a = pick(a_ids);
+        const b = pick(b_ids);
+
+        if (a.length !== a_ids.length || b.length !== b_ids.length) return;
+
+        
+        const sel = owner.direction === "row" ? "size_w" : "size_h";
+        const sum = (ns: Node[]) => ns.reduce((acc, n) => acc + n[sel], 0);
+        const a_por = sum(a);
+        const total = a_por + sum(b);
+
+
+        if (new_a_por <= 0 || new_a_por >= total) {
+            throw new Error("Non-standard portion allocation while resizing");
+        }
+
+        const ka = new_a_por / a_por;
+        const kb = (total - new_a_por) / (total - a_por);
+        a.forEach((node) => { node[sel] *= ka; });
+        b.forEach((n) => { n[sel] *= kb; });
+    });
 }

@@ -1,4 +1,4 @@
-import type { CompartmentProperties } from "./compartment";
+import { LOCAL_PROP_KEYS, type CompartmentProperties } from "./properties"; 
 import { type PartContent } from "./part";
 
 export const ALIGNS = ["left", "center", "right"] as const;
@@ -48,6 +48,7 @@ export interface EditMenu {
     filter_settings: EditMenuFilter[];
 };
 
+export type EditableContentType = Exclude<PartContent["type"], "reference">;
 
 type ContentOf<K> = Extract<PartContent, {type: K}>;
 type Keys<C> = Exclude<keyof C, "type">;
@@ -140,8 +141,13 @@ export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound
 
 export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] = [
     {
+        key: "inherit_master",
+        title: "Inherit master",
+        type: "toggle",
+        bound: DEFAULT_BOUNDS.toggle
+    }, {
         key: "depth",
-        title: "Compartments Depth",
+        title: "Depth",
         type: "decimal",
         bound: DEFAULT_BOUNDS.decimal
     }, {
@@ -151,7 +157,7 @@ export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] 
         bound: DEFAULT_BOUNDS.decimal
     }, {
         key: "rounding",
-        title: "Corner Rounding",
+        title: "Rounding",
         type: "decimal",
         bound: DEFAULT_BOUNDS.decimal
     }, {
@@ -161,10 +167,15 @@ export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] 
         bound: DEFAULT_BOUNDS.color
     }, {
         key: "compartment_color",
-        title: "Compartments Color",
+        title: "Color",
         type: "color",
         bound: DEFAULT_BOUNDS.color
-    }
+    },
+
+    {key: "sharp_tl", title: "Sharp top left", type: "toggle", bound: DEFAULT_BOUNDS.toggle},
+    {key: "sharp_tr", title: "Sharp top right", type: "toggle", bound: DEFAULT_BOUNDS.toggle},
+    {key: "sharp_br", title: "Sharp bottom right", type: "toggle", bound: DEFAULT_BOUNDS.toggle},
+    {key: "sharp_bl", title: "Sharp bottom left", type: "toggle", bound: DEFAULT_BOUNDS.toggle},
 ]
 
 export const COMPARTMENT_DEFAULT_PROPS: CompartmentProperties = {
@@ -172,11 +183,17 @@ export const COMPARTMENT_DEFAULT_PROPS: CompartmentProperties = {
     gap: 1,
     rounding: 2.5,
     wall_color: "#649ccdff",
-    compartment_color: "#8ab7dfff"
+    compartment_color: "#8ab7dfff",
+    inherit_master: true,
+
+    sharp_tl: false,
+    sharp_tr: false,
+    sharp_br: false,
+    sharp_bl: false
 }
 
 
-export const PART_SETTINGS_DEFINITION: {[K in PartContent["type"]]: SettingsDef<ContentOf<K>>[]} = {
+export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<ContentOf<K>>[]} = {
     empty: [],
     text: [
         {
@@ -192,8 +209,8 @@ export const PART_SETTINGS_DEFINITION: {[K in PartContent["type"]]: SettingsDef<
         }, {
             key: "padding",
             title: "Padding (rem)",
-            type: "integer",
-            bound: DEFAULT_BOUNDS.integer
+            type: "decimal",
+            bound: DEFAULT_BOUNDS.decimal
         }, {
             key: "bold",
             title: "Bold",
@@ -252,7 +269,7 @@ export const PART_SETTINGS_DEFINITION: {[K in PartContent["type"]]: SettingsDef<
 };
 
 
-export const PART_DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} = {
+export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} = {
     empty: {
         type: "empty"
     },
@@ -275,3 +292,8 @@ export const PART_DEFAULT_SETTINGS: {[K in PartContent["type"]]: ContentOf<K>} =
         align: 1
     }
 }
+
+const LOCAL_KEYS = new Set<string>(["inherit_master", ...LOCAL_PROP_KEYS])
+export const MASTER_PROPS_DEFINITION = COMPARTMENT_PROPS_DEFINITION.filter((def) => !LOCAL_KEYS.has(def.key));
+export const PART_PROPS_DEFINITION = COMPARTMENT_PROPS_DEFINITION.filter((def) => def.key !== "gap");
+export const PART_LOCALPROPS_DEFINITION = COMPARTMENT_PROPS_DEFINITION.filter((def) => LOCAL_KEYS.has(def.key));

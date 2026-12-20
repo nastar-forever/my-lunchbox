@@ -1,12 +1,13 @@
 import type React from "react";
-import type { Compartment, CompartmentOverrides, Node } from "../typed/compartment";
+import type { Compartment, Node } from "../typed/compartment";
+import type { CompartmentOverrides } from "../typed/properties";
 import { find_actual_props, find_edge, find_group_edges, type Direction, type Edge } from "../typed/finder";
 import type { PartContent, PartSpan } from "../typed/part";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { fit_to_screen } from "../interface/helpers";
 import EditMenuView from "../interface/EditMenuView";
-import { COMPARTMENT_PROPS_DEFINITION } from "../typed/interface";
+import { PART_LOCALPROPS_DEFINITION, PART_PROPS_DEFINITION } from "../typed/interface";
 import { PartEditControls } from "../part/PartEditControls";
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
 
     on_override?: (override: CompartmentOverrides) => void;
     on_change?: (id: string, content: PartContent) => void;
+    on_content_delete?: (id: string, content: PartContent) => void;
+
     allow_compartment_edit?: boolean;
 };
 
@@ -73,6 +76,7 @@ export default function BranchCompartmentEditControls(props: Props) {
     }
 
     const dirmark = "<>^v";
+    const actual = find_actual_props(props.root, props.node.id);
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
     useEffect(() => {
         if (!menu_pos) return;
@@ -120,6 +124,7 @@ export default function BranchCompartmentEditControls(props: Props) {
                     <PartEditControls
                         content={props.node.content}
                         on_change={(content) => props.on_change?.(props.node.id, content)}
+                        on_delete={(content) => props.on_content_delete?.(props.node.id, content)}
                     />
                 )}
             </div>
@@ -135,8 +140,12 @@ export default function BranchCompartmentEditControls(props: Props) {
                 ref={fit_to_screen}
             >
                 {props.allow_compartment_edit ? <EditMenuView
-                    definitions={COMPARTMENT_PROPS_DEFINITION}
-                    values={find_actual_props(props.root, props.node.id)}
+                    definitions={
+                        actual.inherit_master
+                        ? PART_LOCALPROPS_DEFINITION
+                        : PART_PROPS_DEFINITION
+                    }
+                    values={actual}
                     on_change={(key, val) => props.on_override?.({
                         [key]: val
                     })}

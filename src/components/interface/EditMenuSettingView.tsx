@@ -3,6 +3,9 @@ import { HexAlphaColorPicker } from "react-colorful";
 
 import "../../index.css";
 import "../css/interface.css";
+import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { fit_to_screen } from "./helpers";
 
 
 interface InteractorProps {
@@ -47,18 +50,70 @@ export function DropdownInteractor({ state, setter, className }: InteractorProps
     );
 }
 
+
 export function ColorInteractor({ state, setter, className }: InteractorProps) {
+    const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+
+    useEffect(() => {
+        if (!menu_pos) return;
+
+        const on_pointer_down = (ev: PointerEvent) => {
+            if (!(ev.target as Element).closest(".color-interactor")) {
+                set_menu_pos(null);
+            }
+        };
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [menu_pos]);
+
     if (state.type !== "color") return null;
 
     return (
-        <HexAlphaColorPicker
-            className={className}
-            color={state.value}
-            onChange={(chex) => {
-                setter({...state, value: chex});
-            }}
-        />
-    )
+        <>
+        <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
+            <input
+                key={state.value}
+                type="text"
+                style={{maxWidth: "7rem"}}
+                defaultValue={state.value}
+                
+                onBlur={(ev) => {
+                    setter({...state, value: ev.target.value});
+                    ev.target.value = state.value;
+                }}
+                onKeyDown={(ev) => { if (ev.key === "Enter") ev.currentTarget.blur(); }}
+            />
+
+            <button
+                type="button"
+                className="bttn-color-interactor"
+                style={{ "--color": state.value } as CSSProperties}
+                onClick={(ev) => {
+                    ev.preventDefault();
+                    set_menu_pos([ev.clientX, ev.clientY]);
+                }}
+            />
+        </div>
+
+        {menu_pos && createPortal(
+            <div
+                className={"editmenu-view color-interactor " + (className ?? "")}
+                ref={fit_to_screen}
+                style={{
+                    "--x": menu_pos[0] + "px",
+                    "--y": menu_pos[1] + "px"
+                } as CSSProperties}
+            >
+                <HexAlphaColorPicker
+                    color={state.value}
+                    onChange={(chex) => setter({ ...state, value: chex })}
+                />
+            </div>,
+            document.body
+        )}
+        </>
+    );
 }
 
 export function NullInteractor() {return (<div></div>)} // WIP thingies
@@ -83,14 +138,12 @@ export default function EditMenuSettingView({row, on_value}: Props) {
         on_value(next.value);
     }
 
+    const Interactor = InteractorMap[row.type];
+
     return (
         <label className="setting-view">
             <span className="title">{row.title}</span>
-            {InteractorMap[row.type]({
-                state: row,
-                className: "interactor",
-                setter
-            })}
+            <Interactor state={row} className="interactor" setter={setter} />
         </label>
     );
 }

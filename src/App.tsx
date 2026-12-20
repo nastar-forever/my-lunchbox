@@ -1,15 +1,17 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node, find_parent } from "./components/typed/finder";
+import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node } from "./components/typed/finder";
 import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
-import { type Compartment, type CompartmentOverrides, type Node, create_compartment } from "./components/typed/compartment";
+import type { CompartmentOverrides } from "./components/typed/properties";
+import { type Compartment, type Node, create_compartment } from "./components/typed/compartment";
 import { calc_shared_new_a_portions, create_resize_profile, EDIT_WRAP_CLASS, type ResizeProfile } from "./components/compartment/helpers";
+import MasterEditControls from "./components/compartment/MasterEditControls";
 
 import "./App.css";
 import "./index.css";
 import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
-import { align_span, delete_line, resize_pair } from "./components/typed/manipulators";
+import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
 
@@ -78,7 +80,7 @@ export default function App() {
     function apply_props_ov(id: string, overrides: CompartmentOverrides) {
         master_set((old) => produce(old, (draft) => {
             const node = find_node(draft, id);
-            if (node && node.type !== "part") Object.assign(node.properties, overrides);
+            if (node) Object.assign(node.properties, overrides);
         }));
     }
 
@@ -185,11 +187,24 @@ export default function App() {
         }));
     }
 
+
     function on_delete(idx: number, dir: Direction) {
         const [new_master, new_anchors] = delete_line(master_val, anchoring, dir, idx);
         master_set(new_master);
         set_anchoring(new_anchors);
     }
+
+    function on_content_delete(id: string) {
+        master_set((old) => produce(old, (draft) => {
+            const node = find_node(draft, id);
+            if (!node || node.type !== "part") return;
+
+            node.content = {
+                type: "empty"
+            };
+        }))
+    }
+
 
     type PEvent = React.PointerEvent<HTMLButtonElement>;
     function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
@@ -199,32 +214,43 @@ export default function App() {
         }
 
         const span = anchoring[owner.id];
-        const seed =
-            span
-            ? find_group_edges(master_val, span, dir, forward)[0]
-            : edge;
+        const seed = span ? find_group_edges(master_val, span, dir, forward)[0] : edge;
         if (!seed) return;
+
 
         const edges = find_linked_edges(master_val, Object.values(anchoring), seed);
         const axis = get_axis(event.nativeEvent);
 
-        const profiles = edges.map((edge) => create_resize_profile(axis, edge, true));
+
+        const group_of = (edge: Edge): Node[] => {
+            if (!span) return [];
+            const rows = (master_val.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows);
+            if (dir === "column") return rows;
+            return rows.some((row) => row.id === edge.parent.id)
+                ? edge.parent.children.slice(span.x_addr, span.x_addr + span.x_cols)
+                : [];
+        };
+
+
+        const profiles = edges.map((edge) => create_resize_profile(axis, edge, group_of(edge), forward));
         if (profiles.length === 0 || profiles.some((prof) => prof === null)) return;
-        const real_profiles = profiles as ResizeProfile[]
+        const real_profiles = profiles as ResizeProfile[];
+
 
         const on_move = (ev: PointerEvent) => {
             const new_as = calc_shared_new_a_portions(get_axis(ev), real_profiles);
 
             master_set((old) => real_profiles.reduce(
-                (acc, prof, idx) => resize_pair(acc, prof.a_id, prof.b_id, new_as[idx]),
+                (acc, prof, idx) => resize_tracks(acc, prof.a_ids, prof.b_ids, new_as[idx]),
                 old
             ));
-        }
+        };
+
 
         const on_release = () => {
             window.removeEventListener("pointermove", on_move);
             window.removeEventListener("pointerup", on_release);
-        }
+        };
 
         window.addEventListener("pointermove", on_move);
         window.addEventListener("pointerup", on_release);
@@ -313,12 +339,10 @@ export default function App() {
             root={master_val} node={node} spans={anchoring} on_merge={on_merge} on_unmerge={on_unmerge}
             on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
             on_change={set_content}
+            on_content_delete={on_content_delete}
 
             allow_compartment_edit={true}
-            on_override={(override) => {
-                const owner = find_parent(master_val, node.id);
-                if (owner) apply_props_ov(owner.id, override);
-            }}
+            on_override={(override) => apply_props_ov(node.id, override)}
         />
         </>)
     }
@@ -346,6 +370,13 @@ export default function App() {
 
             <div className={"page"} id="try-lunchbox">
                 <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
+                    <div className="master-edit">
+                        <MasterEditControls
+                            root={master_val}
+                            on_override={(override) => apply_props_ov(master_val.id, override)}
+                        />
+                    </div>                    
+
                     <UniversalView
                         className={EDIT_WRAP_CLASS}
                         node={master_val}

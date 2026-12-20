@@ -1,4 +1,5 @@
-import { type Compartment, type CompartmentProperties, type Node } from "./compartment";
+import { type Compartment, type Node } from "./compartment";
+import type { CompartmentProperties } from "./properties";
 import { COMPARTMENT_DEFAULT_PROPS } from "./interface";
 import type { Part, PartSpan } from "./part";
 
@@ -68,15 +69,23 @@ export function find_parent(node: Compartment, id: string): Compartment | null {
     return null;
 }
 
-export function find_actual_props(parent: Compartment, id: string): CompartmentProperties {
-    return (find_path(parent, id) ?? []).reduce(
-        (acc, node) => node.type === "part" ? acc : {
-            ...acc,
-            ...node.properties
-        },
+export function find_actual_props(root: Compartment, id: string): CompartmentProperties {
+    const node = find_node(root, id) ?? root;
+    const inherits = node.type !== "master"
+        && (node.properties.inherit_master ?? COMPARTMENT_DEFAULT_PROPS.inherit_master);
+    const source = inherits ? root : node;
 
-        COMPARTMENT_DEFAULT_PROPS
-    )
+    const d = COMPARTMENT_DEFAULT_PROPS;
+    const own = node.properties;
+    return {
+        ...d,
+        ...source.properties,
+        inherit_master: inherits,
+        sharp_tl: own.sharp_tl ?? d.sharp_tl,
+        sharp_tr: own.sharp_tr ?? d.sharp_tr,
+        sharp_br: own.sharp_br ?? d.sharp_br,
+        sharp_bl: own.sharp_bl ?? d.sharp_bl,
+    };
 }
 
 
@@ -317,18 +326,28 @@ export function span_formula(
     sel: "size_w"|"size_h",
     collapsed_cells: number = 1
 ): Record<"--start"|"--size", string> {
-    const taken_portions = nodes // 0.01-1 instead of 1-100
-        .slice(0, idx)
+    const portion = (from: number, to: number) =>
+        nodes.slice(from, to)
         .reduce((acc, node) => acc + node[sel], 0) / 100;
-    const covered = nodes
-        .slice(idx, idx + collapsed_cells)
-        .reduce((acc, nodes) => acc + nodes[sel], 0) / 100;
+    
+    const taken = portion(0, idx);
+    const covered = portion(idx, idx + collapsed_cells);
+    
+    const gap = "var(--lunchbox-gap)"
+    const inner = "(100% - 2rem)";
 
-    const free_formula = `(100% - 2rem - (${nodes.length - 1} * var(--lunchbox-gap)))`;
+    if (sel === "size_w") {
+        const free = `(${inner} - 2 * ${nodes.length} * ${gap})`
+        return {
+            "--start": `calc(1rem + ${free} * ${taken} + ${2 * idx + 1} * ${gap})`,
+            "--size": `calc(${free} * ${covered} + ${2 * (collapsed_cells - 1)} * ${gap})`
+        };
+    }
+
     return {
-        "--start": `calc(1rem + (${free_formula} * ${taken_portions}) + (${idx} * var(--lunchbox-gap)))`,
-        "--size": `calc(${free_formula} * ${covered} + var(--lunchbox-gap) * ${collapsed_cells - 1})`
-    };
+        "--start": `calc(1rem + ${inner} * ${taken} + ${gap})`,
+        "--size": `calc(${inner} * ${covered} - 2 * ${gap})`
+    }
 }
 
 

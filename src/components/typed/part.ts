@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PART_DEFAULT_SETTINGS } from "./interface";
+import { Schema_CompartmentOverrides, type CompartmentOverrides } from "./properties";
 
 export const ALIGNS = ["left", "center", "right"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
@@ -55,7 +56,9 @@ export const Schema_Part = z.object({
     classes: z.array(z.string()),
     content: Schema_PartContent,
     vars: z.record(z.string(), z.string()), // CSS variables
-    span: Schema_PartSpan.optional() // Mark a part as anchor
+    span: Schema_PartSpan.optional(), // Mark a part as anchor
+
+    properties: Schema_CompartmentOverrides
 });
 
 export type PartContent = z.infer<typeof Schema_PartContent>;
@@ -69,11 +72,11 @@ export function create_part(
     content: PartContent = {type: "empty"},
     classes: string[] = [],
     vars: Record<string, string> = {},
-    id?: string
+    id?: string,
+    properties: CompartmentOverrides = {}
 ): Part {
     id = id ?? crypto.randomUUID();
-    // size_h = size_h ?? size_w;
-    return {content, classes, vars, id, size_h, size_w, type: "part"};
+    return {content, classes, vars, id, size_h, size_w, type: "part", properties};
 }
 
 export function create_editable_part(content?: PartContent): Part {
