@@ -5,31 +5,29 @@ import UniversalView from "../UniversalView";
 import "../../index.css";
 import "../css/compartment.css";
 import type { SpanStyle } from "../typed/finder";
+import type { CSSProperties } from "react";
 
 interface Props {
     spans?: Record<string, SpanStyle>,
     node: Compartment,
     extra_components?: (node: Node) => React.ReactNode,
     className?: string
+    compawrap_styles?: CSSProperties;
 }
 
-export default function CompartmentView({ spans, node, className, extra_components}: Props) {
+export default function CompartmentView({ compawrap_styles, spans, node, className, extra_components}: Props) {
     const ext_classes = className ? className.split(" ") : [""];
 
     return (
-        <div {
-            ...extract_props(
-                node, 
-                [...C_COMPARTMENT, node.direction, node.type, ...ext_classes],
-                size_vars(node)
-            )
-        }>
-
-            {node.children.map((child) => (
-                <UniversalView spans={spans} className={className} key={child.id} node={child} extra_components={extra_components} />
-            ))}
-            
-            {/* {node.type === "branch" && node.children.length === 0 && extra_components?.(node)} */}
+        <div className="compawrap" style={{...compawrap_styles, ...size_vars(node)}}>
+            <div {...extract_props(
+                node,
+                [...C_COMPARTMENT, node.direction, node.type, ...ext_classes]
+            )}>
+                {node.children.map((child) => (
+                    <UniversalView compawrap_styles={compawrap_styles} spans={spans} className={className} key={child.id} node={child} extra_components={extra_components} />
+                ))}
+            </div>
         </div>
     )
 }

@@ -6,12 +6,9 @@
     display: flex;
 }
 
-.compartment {
-    gap: var(--lunchbox-gap); /* either row gap or column gap */
-}
-
 
 .compartment.master {
+    box-sizing: border-box;
     position: relative;
     width: var(--width);
     height: var(--height);
@@ -22,6 +19,7 @@
         0 var(--lunchbox-depth) 0 var(--lunchbox-3rd-color),
         0 1.75rem 2rem var(--lunchbox-2nd-shadow);
 }
+
 .compartment.master::after {
     content: "";
     position: absolute;
@@ -33,17 +31,6 @@
     border-radius: 0.5rem;
     background-color: #e8eef3;
     box-shadow: 0 0.25rem #aab8c4;
-}
-
-
-.part {
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--lunchbox-border-radius);
-    background-color: var(--lunchbox-2nd-color);
-    box-shadow: inset 0 var(--lunchbox-depth) 0 0 var(--lunchbox-3rd-color);
-
-    position: relative;
 }
 
 .image-wrapper {
@@ -76,10 +63,37 @@
     flex-direction: column;
 }
 
-.row > .part, .row > .compartment {
+.compawrap {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+
+    background-color: var(--lunchbox-color);
+    border-radius: var(--lunchbox-border-radius);
+}
+
+.compawrap.flat1 {border-top-left-radius: 0;}
+.compawrap.flat2 {border-top-right-radius: 0;}
+.compawrap.flat3 {border-bottom-right-radius: 0;}
+.compawrap.flat4 {border-bottom-left-radius: 0;}
+
+
+.row > .compawrap    {
     width: var(--width);
 }
-.column > .part, .column > .compartment {
+.column > .compawrap {
+    height: var(--height);
+}
+
+.compawrap > .compartment.branch {
+    flex: 1;
+}
+
+.row > .part, .row > .compawrap {
+    width: var(--width);
+}
+.column > .part, .column > .compawrap {
     height: var(--height);
 }
 

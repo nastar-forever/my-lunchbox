@@ -16,6 +16,22 @@
 }
 
 
+.part {
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--lunchbox-border-radius);
+    /* background-color: color-mix(in srgb, var(--background-color) 100%, var(--lunchbox-2nd-color) 100%); */
+    background:
+        linear-gradient(var(--lunchbox-2nd-color), var(--lunchbox-2nd-color)),
+        var(--background-color);
+    box-shadow: inset 0 var(--lunchbox-depth) 0 0 var(--lunchbox-3rd-color);
+
+    margin: calc(var(--lunchbox-gap));
+    outline: calc(var(--lunchbox-gap)) solid var(--lunchbox-color);
+    position: relative;
+}
+
+
 .part.hidden {
     visibility: hidden;
 }

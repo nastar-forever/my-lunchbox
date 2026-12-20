@@ -1,4 +1,5 @@
 :root {
+    --background-color: white;
     --lunchbox-depth: 0.75rem;
 
     --lunchbox-color: #649ccd; /* border color */
@@ -20,4 +21,8 @@
 
 button, input, select, textarea {
     font: inherit;
+}
+
+body {
+    background-color: var(--background-color);
 }
