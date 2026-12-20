@@ -1,8 +1,8 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node } from "./components/typed/finder";
+import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node, find_parent } from "./components/typed/finder";
 import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
-import { type Compartment, type Node, create_compartment } from "./components/typed/compartment";
+import { type Compartment, type CompartmentOverrides, type Node, create_compartment } from "./components/typed/compartment";
 import { calc_shared_new_a_portions, create_resize_profile, EDIT_WRAP_CLASS, type ResizeProfile } from "./components/compartment/helpers";
 
 import "./App.css";
@@ -10,6 +10,8 @@ import "./index.css";
 import MasterCompartmentEditControls from "./components/compartment/MasterCompartmentEditControls";
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
 import { align_span, delete_line, resize_pair } from "./components/typed/manipulators";
+import { produce } from "immer";
+import { shift_anchoring } from "./components/part/helpers";
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -28,8 +30,6 @@ const master = create_compartment(
     "master"
 )
 
-import { produce } from "immer";
-import { shift_anchoring } from "./components/part/helpers";
 
 // const textcontent = (t: string) => ({ ...PART_DEFAULT_SETTINGS.text, text: t });
 // const parta = create_part(30, 100, textcontent("A"));
@@ -68,19 +68,19 @@ export default function App() {
     const [master_val, master_set] = useState(master);
     // const [master_val, master_set] = useState(mockmaster);
     
-    // function set_content(id: string, content: PartContent) {
-    //     master_set((old) => produce(old, (draft) => {
-    //         const node = find_node(draft, id);
-    //         if (node && node.type === "part") node.content = content;
-    //     }));
-    // }
+    function set_content(id: string, content: PartContent) {
+        master_set((old) => produce(old, (draft) => {
+            const node = find_node(draft, id);
+            if (node && node.type === "part") node.content = content;
+        }));
+    }
 
-    // function apply_props_ov(id: string, overrides: CompartmentOverrides) {
-    //     master_set((old) => produce(old, (draft) => {
-    //         const node = find_node(draft, id);
-    //         if (node && node.type !== "part") Object.assign(node.properties, overrides);
-    //     }));
-    // }
+    function apply_props_ov(id: string, overrides: CompartmentOverrides) {
+        master_set((old) => produce(old, (draft) => {
+            const node = find_node(draft, id);
+            if (node && node.type !== "part") Object.assign(node.properties, overrides);
+        }));
+    }
 
     // function reset_props(id: string, delkeys: keyof CompartmentOverrides) {
     //     master_set((old) => produce(old, (draft) => {
@@ -307,10 +307,20 @@ export default function App() {
 
 
     function LunchboxExtraComponents(node: Node) {
-        return (<BranchCompartmentEditControls
+        return (
+        <>
+        <BranchCompartmentEditControls
             root={master_val} node={node} spans={anchoring} on_merge={on_merge} on_unmerge={on_unmerge}
             on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
-        />)
+            on_change={set_content}
+
+            allow_compartment_edit={true}
+            on_override={(override) => {
+                const owner = find_parent(master_val, node.id);
+                if (owner) apply_props_ov(owner.id, override);
+            }}
+        />
+        </>)
     }
 
     return (

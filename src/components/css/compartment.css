@@ -127,6 +127,16 @@
     flex-direction: column;
 }
 
+.branch.control.center > .editpart {
+    display: block;
+    position: static;
+    transform: none;
+}
+
+.branch.control.center > .unmerge:disabled {
+    display: none;
+}
+
 .branch.control.left {
     left: 1rem;
 }

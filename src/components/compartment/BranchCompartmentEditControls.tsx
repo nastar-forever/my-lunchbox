@@ -1,7 +1,13 @@
 import type React from "react";
-import type { Compartment, Node } from "../typed/compartment";
-import { find_edge, find_group_edges, type Direction, type Edge } from "../typed/finder";
-import type { PartSpan } from "../typed/part";
+import type { Compartment, CompartmentOverrides, Node } from "../typed/compartment";
+import { find_actual_props, find_edge, find_group_edges, type Direction, type Edge } from "../typed/finder";
+import type { PartContent, PartSpan } from "../typed/part";
+import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { fit_to_screen } from "../interface/helpers";
+import EditMenuView from "../interface/EditMenuView";
+import { COMPARTMENT_PROPS_DEFINITION } from "../typed/interface";
+import { PartEditControls } from "../part/PartEditControls";
 
 interface Props {
     root: Compartment;
@@ -23,9 +29,13 @@ interface Props {
     on_unmerge?: (
         id: string
     ) => void;
+
+    on_override?: (override: CompartmentOverrides) => void;
+    on_change?: (id: string, content: PartContent) => void;
+    allow_compartment_edit?: boolean;
 };
 
-export default function BranchCompartmentEditControls(props: Props) { 
+export default function BranchCompartmentEditControls(props: Props) {
     const is_able = (dir: Direction, forward: boolean, edge: Edge|null) => {
         const span = props.spans[props.node.id];
 
@@ -63,8 +73,21 @@ export default function BranchCompartmentEditControls(props: Props) {
     }
 
     const dirmark = "<>^v";
+    const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
+    useEffect(() => {
+        if (!menu_pos) return;
+
+        function on_pointer_down(e: PointerEvent) {
+            const inside = (e.target as Element).closest(".editmenu-view");
+            if (!inside) set_menu_pos(null);
+        }
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [menu_pos])
 
     return (
+        <>
         <div className="branch controlswrap">
             {dmap.map(([dir, forward, side], idx) => (
                 <div key={idx} className={"branch control " + side}>
@@ -88,7 +111,38 @@ export default function BranchCompartmentEditControls(props: Props) {
                     disabled={!(props.node.id in props.spans)}
                     onClick={() => props.on_unmerge?.(props.node.id)}
                 >Unmerge</button>
+
+                {props.allow_compartment_edit ? <button
+                    onClick={(e) => set_menu_pos(props.allow_compartment_edit ? [e.clientX, e.clientY] : null)}
+                >Edit Compartment</button> : null}
+
+                {props.node.type === "part" && props.node.content.type !== "reference" && (
+                    <PartEditControls
+                        content={props.node.content}
+                        on_change={(content) => props.on_change?.(props.node.id, content)}
+                    />
+                )}
             </div>
         </div>
+
+        {menu_pos && createPortal(
+            <div
+                className="editmenu-view"
+                style={{
+                    "--x": menu_pos[0] + "px",
+                    "--y": menu_pos[1] + "px"
+                } as CSSProperties}
+                ref={fit_to_screen}
+            >
+                {props.allow_compartment_edit ? <EditMenuView
+                    definitions={COMPARTMENT_PROPS_DEFINITION}
+                    values={find_actual_props(props.root, props.node.id)}
+                    on_change={(key, val) => props.on_override?.({
+                        [key]: val
+                    })}
+                /> : null}
+            </div>, document.body
+        )}
+        </>
     )
 }
