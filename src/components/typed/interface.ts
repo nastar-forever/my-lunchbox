@@ -180,7 +180,7 @@ export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] 
 
         bound: DEFAULT_BOUNDS.decimal,
         min: 0,
-        max: 5,
+        max: 3,
         step: 0.25
     }, {
         key: "rounding",
