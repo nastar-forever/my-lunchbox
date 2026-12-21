@@ -1,4 +1,4 @@
-import { type EditMenuSetting, type EditMenuValues } from "../typed/interface";
+import { type EditMenuSetting, type EditMenuSettingParameter, type EditMenuValues } from "../typed/interface";
 import { HexAlphaColorPicker } from "react-colorful";
 
 import "../../index.css";
@@ -11,16 +11,21 @@ import { fit_to_screen } from "./helpers";
 interface InteractorProps {
     state: EditMenuSetting,
     setter: React.Dispatch<React.SetStateAction<EditMenuSetting>>,
+    parameter: EditMenuSettingParameter,
     className?: string
 };
 
 type Interactor = (props: InteractorProps) => React.ReactNode;
 
 
-export function IntegerInteractor({ state, setter, className }: InteractorProps) {
+export function IntegerInteractor({ parameter, state, setter, className }: InteractorProps) {
     if (state.type !== "integer" && state.type !== "decimal") return null;
+    if (parameter.type !== "integer" && parameter.type !== "decimal") return null;
+
     return <input className={className} type="number" value={state.value}
-        onChange={(e) => setter({ ...state, value: Number(e.target.value) })} />;
+        onChange={(e) => setter({ ...state, value: Number(e.target.value) })}
+        step={parameter.step}
+    />;
 }
 
 export const DecimalInteractor = IntegerInteractor;
@@ -50,6 +55,23 @@ export function DropdownInteractor({ state, setter, className }: InteractorProps
     );
 }
 
+
+export function EyeDropperButton({on_pick}: {on_pick: (hex: string) => void}) {
+    if (!("EyeDropper" in window)) return null;
+
+    const pick = async () => {
+        try {
+            const dropper = new (window as any).EyeDropper();
+            const { sRGBHex } = await dropper.open();
+            on_pick(sRGBHex);
+        } catch {}
+    }
+
+    return <button
+        className="eyedropper"
+        onClick={pick}
+    >Pick from screen</button>
+}
 
 export function ColorInteractor({ state, setter, className }: InteractorProps) {
     const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
@@ -102,12 +124,18 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
                 ref={fit_to_screen}
                 style={{
                     "--x": menu_pos[0] + "px",
-                    "--y": menu_pos[1] + "px"
+                    "--y": menu_pos[1] + "px",
+                    display: "flex",
+                    flexDirection: "column"
                 } as CSSProperties}
             >
                 <HexAlphaColorPicker
                     color={state.value}
                     onChange={(chex) => setter({ ...state, value: chex })}
+                />
+
+                <EyeDropperButton
+                    on_pick={(hex) => setter({...state, value: hex})}                
                 />
             </div>,
             document.body
@@ -130,9 +158,10 @@ const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
 interface Props {
     row: EditMenuSetting;
     on_value: (value: unknown) => void;
+    parameter: EditMenuSettingParameter;
 };
 
-export default function EditMenuSettingView({row, on_value}: Props) {
+export default function EditMenuSettingView({parameter, row, on_value}: Props) {
     const setter: InteractorProps["setter"] = (action) => {
         const next = typeof action === "function" ? action(row) : action;
         on_value(next.value);
@@ -143,7 +172,7 @@ export default function EditMenuSettingView({row, on_value}: Props) {
     return (
         <label className="setting-view">
             <span className="title">{row.title}</span>
-            <Interactor state={row} className="interactor" setter={setter} />
+            <Interactor parameter={parameter} state={row} className="interactor" setter={setter} />
         </label>
     );
 }

@@ -1,5 +1,6 @@
 import { LOCAL_PROP_KEYS, type CompartmentProperties } from "./properties"; 
 import { type PartContent } from "./part";
+import { clamp } from "../helpers";
 
 export const ALIGNS = ["left", "center", "right"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
@@ -26,7 +27,7 @@ export interface EditMenuSettingBoundResult<T> {
     message: string;
 }
 
-export type EditMenuSettingBound<T> = (original: T) => EditMenuSettingBoundResult<T>;
+export type EditMenuSettingBound<T> = (original: T, param: EditMenuSettingParameter) => EditMenuSettingBoundResult<T>;
 export type EditMenuSetting = {
     [K in EditMenuSettingTypes]: {
         type: K;
@@ -49,6 +50,19 @@ export interface EditMenu {
 };
 
 export type EditableContentType = Exclude<PartContent["type"], "reference">;
+export type EditMenuSettingParameter =
+| {type: "toggle"|"color";}
+| {type: "dropdown"; options: string[]}
+| ({
+    min: number|null;
+    max: number|null;
+} & (
+    | {type: "text"}
+    | {
+        type: "integer"|"decimal";
+        step: number
+    }
+))
 
 type ContentOf<K> = Extract<PartContent, {type: K}>;
 type Keys<C> = Exclude<keyof C, "type">;
@@ -57,15 +71,8 @@ type SettingsDef<C> = {
     [P in Keys<C>]: {
         key: P;
         title: string;
-        type: EditMenuSettingTypes;
         bound: EditMenuSettingBound<C[P]>;
-    } & (
-        | {type: Exclude<EditMenuSettingTypes, "dropbox">}
-        | {
-            type: "dropdown";
-            options: string[]
-        }
-    )
+    } & EditMenuSettingParameter
 }[Keys<C>];
 
 export type AnyDef = {
@@ -74,7 +81,7 @@ export type AnyDef = {
     type: EditMenuSettingTypes;
     options?: string[];
     bound: EditMenuSettingBound<any>;
-};
+} & EditMenuSettingParameter;
 
 
 //// DEFAULT BOUNDS
@@ -93,16 +100,28 @@ function reject(message: string): EditMenuSettingBoundResult<never> {
     return { new_value: null, message };
 }
 
-
-function bound_integer(value: number): Result<"integer"> {
+function bound_integer(value: number, param: EditMenuSettingParameter): Result<"integer"> {
     if (!Number.isFinite(value)) return reject("Not a number");
-    if (!Number.isInteger(value)) return adjust(Math.round(value), "Rounded to an integer");
-    return accept(value);
+    if (param.type !== "integer") return reject("Wrong setting type");
+
+    const neue = clamp(
+        Math.round(value),
+        param.min ?? -Infinity,
+        param.max ?? Infinity
+    );
+    return neue === value ? accept(value) : adjust(neue, "Rounded or clamped");;
 }
 
-function bound_decimal(value: number): Result<"decimal"> {
+function bound_decimal(value: number, param: EditMenuSettingParameter): Result<"decimal"> {
     if (!Number.isFinite(value)) return reject("Not a number");
-    return accept(value);
+    if (param.type !== "decimal") return reject("Wrong setting type");
+
+    const neue = clamp(
+        value,
+        param.min ?? -Infinity,
+        param.max ?? Infinity
+    );
+    return neue === value ? accept(value) : adjust(neue, "Clamped");
 }
 
 export function dropdown_bound(option_count: number): EditMenuSettingBound<number> {
@@ -149,17 +168,29 @@ export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] 
         key: "depth",
         title: "Depth",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 10,
+        step: 0.25
     }, {
         key: "gap",
         title: "Wall Thickness",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 5,
+        step: 0.25
     }, {
         key: "rounding",
         title: "Rounding",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 15,
+        step: 0.5
     }, {
         key: "wall_color",
         title: "Wall Color",
@@ -200,17 +231,28 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             key: "text",
             title: "Text",
             type: "text",
-            bound: DEFAULT_BOUNDS.text
+
+            bound: DEFAULT_BOUNDS.text,
+            min: 0,
+            max: 1000
         }, {
             key: "font_size",
             title: "Font size",
             type: "integer",
-            bound: DEFAULT_BOUNDS.integer
+
+            bound: DEFAULT_BOUNDS.integer,
+            min: 0,
+            max: 100,
+            step: 1
         }, {
             key: "padding",
             title: "Padding (rem)",
             type: "decimal",
-            bound: DEFAULT_BOUNDS.decimal
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: 0,
+            max: 5,
+            step: 0.5
         }, {
             key: "bold",
             title: "Bold",
@@ -246,12 +288,19 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             key: "src",
             title: "Image URL",
             type: "text",
-            bound: DEFAULT_BOUNDS.text
+
+            bound: DEFAULT_BOUNDS.text,
+            min: 0,
+            max: 1000
         }, {
             key: "scale",
             title: "Scale",
             type: "decimal",
-            bound: DEFAULT_BOUNDS.decimal
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: 0,
+            max: 1000,
+            step: 0.1
         }, {
             key: "align",
             title: "Alignment",
