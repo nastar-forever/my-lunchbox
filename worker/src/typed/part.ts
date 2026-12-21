@@ -1,0 +1,67 @@
+import { z } from "zod";
+
+import { Schema_CompartmentOverrides } from "./properties";
+
+export const ALIGNS = ["left", "center", "right"] as const;
+export const JUSTIFY = ["top", "middle", "bottom"] as const;
+export const FONTS = [
+    "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
+    "Kodchasan", "Sniglet", "Comfortaa"
+]
+
+export const Schema_PartContent = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("reference"),
+        anchor_id: z.string()
+    }),
+
+    z.object({
+        type: z.literal("empty")
+    }),
+
+    z.object({
+        type: z.literal("text"),
+        text: z.string().min(0).max(1000),
+        font_size: z.number().int().min(0).max(100),
+        bold: z.boolean(),
+        italic: z.boolean(),
+        align: z.number().int().min(0).max(2), // INDEX TO ALIGNS
+        justify: z.number().int().min(0).max(2),
+        padding: z.number().min(0).max(5),
+        font: z.number().int().min(0).max(100)
+    }),
+
+    z.object({
+        type: z.literal("image"),
+        src: z.string().min(0).max(1000),
+        scale: z.number().min(0),
+        align: z.number().int().min(0).max(2),
+        justify: z.number().int().min(0).max(2)
+    })
+])
+
+export const Schema_PartSpan = z.object({
+    y_rows: z.number().int(),
+    x_cols: z.number().int(),
+    y_addr: z.number().int(),
+    x_addr: z.number().int()
+});
+
+export const Schema_Part = z.object({
+    id: z.string(),
+    type: z.literal("part"),
+    size_w: z.number().min(0).max(100),
+    size_h: z.number().min(0).max(100),
+    classes: z.array(z.literal("editable")).max(1),
+    content: Schema_PartContent,
+    vars: z.strictObject({}), // CSS variables
+    span: Schema_PartSpan.optional(), // Mark a part as anchor
+
+    properties: Schema_CompartmentOverrides
+});
+
+export const Schema_Cell = Schema_Part.omit({span: true});
+
+export type PartContent = z.infer<typeof Schema_PartContent>;
+export type PartSpan = z.infer<typeof Schema_PartSpan>;
+export type Part = z.infer<typeof Schema_Part>;

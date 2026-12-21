@@ -1,0 +1,25 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "my-lunchbox",
+    "main": "./src/index.ts",
+    "compatibility_date": "2026-12-21",
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "my-lunchbox",
+            "database_id": "94f47150-8b2c-48fd-96e9-589a05acb887",
+            "migrations_dir": "./migrations"
+        }
+    ],
+
+    "ratelimits": [
+        {
+            "name": "GENERAL_LIMITER",
+            "namespace_id": "1001",
+            "simple": {
+                "limit": 30,
+                "period": 60
+            }
+        }
+    ]
+}
