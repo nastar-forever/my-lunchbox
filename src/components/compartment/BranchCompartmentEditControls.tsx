@@ -34,7 +34,7 @@ interface Props {
     on_override?: (override: CompartmentOverrides) => void;
     on_change?: (id: string, content: PartContent) => void;
     on_content_delete?: (id: string, content: PartContent) => void;
-
+    
     allow_compartment_edit?: boolean;
 };
 

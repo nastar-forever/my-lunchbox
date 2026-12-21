@@ -1,6 +1,6 @@
 import React, { useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node } from "./components/typed/finder";
+import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node, find_actual_props } from "./components/typed/finder";
 import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
 import type { CompartmentOverrides } from "./components/typed/properties";
 import { type Compartment, type Node, create_compartment } from "./components/typed/compartment";
@@ -14,6 +14,9 @@ import BranchCompartmentEditControls from "./components/compartment/BranchCompar
 import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
+import { id } from "zod/locales";
+
+const MIN_PART_REM = 4;
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -136,6 +139,23 @@ export default function App() {
             ([id, val]) => [id, find_span(master_val, val)]
         )
     );
+
+    function can_create(dir: Direction) {
+        const sel = dir === "row" ? "size_h" : "size_w";
+        const lines = dir === "row" ? [master_val] : master_val.children as Compartment[];
+        const inner = master_val[sel] - 2;
+        const {gap} = find_actual_props(master_val, master_val.id);
+
+        return lines.every((line) => {
+            const num = line.children.length;
+            const smallest = Math.min(
+                100 / (num + 1),
+                ...line.children.map((part) => part[sel] * (num / (num + 1)))
+            );
+
+            return (smallest / 100) * inner - 2 * gap >= MIN_PART_REM;
+        })
+    }
     
     function on_create(idx: number, dir: Direction, forward: boolean) {
         const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
@@ -385,7 +405,7 @@ export default function App() {
                         extra_components={LunchboxExtraComponents}
                     />
 
-                    <MasterCompartmentEditControls root={master_val} on_create={on_create} on_delete={on_delete} />
+                    <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
                 </div>
             </div>
         </div>
