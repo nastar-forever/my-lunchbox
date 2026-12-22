@@ -9,19 +9,29 @@ export const Schema_CheckRequest = z.object({
 
 export type CheckRequest = z.infer<typeof Schema_CheckRequest>
 
+function get_cors(request: Request, env: Env) {
+    console.log(env.ORIGIN);
+
+    const cors: Record<string, string> = {
+        "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+        "Vary": "Origin"
+    };
+
+    if (request.headers.get("Origin") === env.ORIGIN) {
+        cors["Access-Control-Allow-Origin"] = env.ORIGIN;
+    }
+    
+    return cors;
+}
 
 function resp(data: any, status = 200, headers: Record<string, string> = {}) {
-    const cors = {
-        "Access-Control-Allow-Origin": "https://nastar-forever.github.io",
-        "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, If-None-Match"
-    }
+    console.log(JSON.stringify(headers), status)
 
     return new Response(JSON.stringify(data), {
         status,
         headers: {
             "Content-Type": "application/json",
-            ...cors,
             ...headers
         }
     })
@@ -42,30 +52,35 @@ export default {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
         const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+        const cors = get_cors(request, env);
         
         const { success } = await env.GENERAL_LIMITER.limit({key: ip});
-        if (!success) return resp({}, 429, {"Retry-After": "60"});
+        if (!success) return resp({}, 429, {...cors, "Retry-After": "60"});
 
 
-        const lbname = url.pathname.match(/^\/lunchbox\/([^\/]+)$/)?.[1];
-        if (lbname) {
-            if (!/^[a-z0-9_]{3,20}$/i.test(lbname)) return resp({}, 400);
+        const segments = url.pathname.match(/^\/(lunchbox|check)\/([^\/]+)$/);
+        if (!segments) return resp({}, 404, cors);
 
-
+        const [, dest, lbname] = segments;
+        if (!/^[a-z0-9_]{3,20}$/i.test(lbname)) return resp({}, 400, cors);
+        
+        
+        if (dest === "lunchbox" && lbname) {
+            
             if (request.method === "PUT") {
                 const body = await read_body(request);
 
                 // veritify
                 const is_ok = Schema_Master.validate(body);
-                if (!is_ok) return resp({}, 400);
+                if (!is_ok) return resp({}, 400, cors);
 
                 try {
                     await blindregist_lunchbox_data(env, lbname, body);
                 } catch (err) {
-                    if (String(err).includes("UNIQUE constraint failed")) return resp({}, 409);
-                    return resp({}, 500);
+                    if (String(err).includes("UNIQUE constraint failed")) return resp({}, 409, cors);
+                    return resp({}, 500, cors);
                 }
-                return resp({}, 200);
+                return resp({}, 200, cors);
 
             }
 
@@ -73,21 +88,18 @@ export default {
             if (request.method === "GET") {
                 const data = await get_lunchbox_data(env, lbname);
 
-                if (!data) return resp({}, 404);
-                return resp(data, 200);
+                if (!data) return resp({}, 404, cors);
+                return resp(data, 200, cors);
             }
         }
 
-        if (url.pathname === "/check" && request.method === "POST") {
-            const body = await read_body(request);
-            const parsed = Schema_CheckRequest.safeParse(body);
-
-            if (!parsed.success) return resp({}, 400);
-            const exists = is_lunchbox_exists(env, parsed.data.lbname);
-
-            return resp(exists, 200);
+        if (dest === "check" && request.method === "GET") {
+            const exists = is_lunchbox_exists(env, lbname);
+            const res = resp({exists: exists}, 200, cors);
+            console.log(res);
+            return res;
         }
 
-        return resp({}, 404);
+        return resp({}, 404, cors);
     }
 }

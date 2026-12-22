@@ -1,4 +1,4 @@
-import React, { useState, type CSSProperties } from "react";
+import React, { useEffect, useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
 import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node, find_actual_props } from "./components/typed/finder";
 import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
@@ -15,6 +15,9 @@ import { align_span, delete_line, resize_tracks } from "./components/typed/manip
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
 import type { StrictMaster } from "./components/typed/strictschema";
+import { useParams } from "react-router";
+import { ERROR_BAD_LUNCHBOX, fetch_lunchbox } from "./api";
+import ShareDialogue from "./components/interface/ShareDialogue";
 
 const MIN_PART_REM = 4;
 
@@ -72,6 +75,7 @@ const master = create_compartment(
 export default {
     Mainpage () {
         const [master_val, master_set] = useState(master);
+        const [dialogue, set_dialogue] = useState<React.ReactNode>(<ShareDialogue on_success={(_) => {}} />);
         // const [master_val, master_set] = useState(mockmaster);
         
         function set_content(id: string, content: PartContent) {
@@ -87,52 +91,6 @@ export default {
                 if (node) Object.assign(node.properties, overrides);
             }));
         }
-
-        // function reset_props(id: string, delkeys: keyof CompartmentOverrides) {
-        //     master_set((old) => produce(old, (draft) => {
-        //         const node = find_node(draft, id);
-        //         if (node && node.type !== "part") delete node.properties[delkeys];
-        //     }))
-        // }
-
-
-        // function LunchboxExtraComponents(node: Node) {
-        //     return (<>
-        //         <CompartmentEditControls
-        //             root={master_val}
-        //             node={node}
-
-        //             on_split={(dir, at_after) => {
-        //                 master_set((old) => (
-        //                     split_node(
-        //                         old,
-        //                         node.id,
-        //                         dir,
-        //                         at_after,
-        //                         create_editable_part
-        //                     )
-        //                 ))
-        //             }}
-
-        //             on_delete={() => (
-        //                 master_set((old) => merge_nodes(old, node.id))
-        //             )}
-
-        //             on_grab={on_grab}
-        //             allow_compartment_edit={true}
-        //             on_override={(override) => {
-        //                 const owner = find_parent(master_val, node.id);
-        //                 if (owner) apply_props_ov(owner.id, override);
-        //             }}
-        //         />
-
-        //         {node.type === "part" && (
-        //             <PartEditControls
-        //                 content={node.content}
-        //                 on_change={(content) => set_content(node.id, content)}
-        //             />)}
-        //     </>)
-        // }
 
         const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
         const spans = Object.fromEntries(
@@ -407,17 +365,65 @@ export default {
                         />
 
                         <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
+                        <button className="sharebttn">Share lunchbox</button>
+
+                        {dialogue}
                     </div>
                 </div>
             </div>
         )
     },
 
-    Viewer ({root}: {root: StrictMaster}) {
+    Viewer () {
+        const {name} = useParams<{name: string}>();
+        const [lunchbox, set_lunchbox] = useState<StrictMaster|null>(null);
+        const [error, set_error] = useState("");
+
+        useEffect(() => {
+            const controller = new AbortController();
+            set_lunchbox(null);
+            set_error("");
+
+            fetch_lunchbox(encodeURIComponent(name!))
+            .then((res) => {
+                if (!res.success) {
+                    throw new Error(
+                        res.code === 404 ? "Lunchbox not found"
+                        : res.code === ERROR_BAD_LUNCHBOX
+                            ? "Lunchbox corrupted"
+                            : "Server error"
+                    )
+                }
+
+                return res.lbdata;
+            })
+            .then(set_lunchbox)
+            .catch((err: Error) => {
+                if (err.name !== "AbortError") set_error(err.message);
+            })
+            // fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${encodeURIComponent(name!)}`, {
+            //     signal: controller.signal
+            // })
+            // .then((res) => {
+            //     if (!res.ok) throw new Error(
+            //         res.status === 404 ? "User not found" : "Server error"
+            //     );
+            //     return res.json() as Promise<StrictMaster>
+            // })
+            // .catch((err: Error) => {
+            //     if (err.name !== "AbortError") set_error(err.message)
+            // });
+
+            return () => controller.abort();
+        }, [name]);
+
+        if (error) return <p>{error}</p>;
+        if (!lunchbox) return<p>Loading...</p>
+
         return <div className="page">
             <div className="lunchbox">
                 <UniversalView
-                    node={root}
+                    node={lunchbox}
                 />
             </div>
         </div>

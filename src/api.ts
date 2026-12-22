@@ -1,4 +1,4 @@
-import z from "zod";
+import z, { boolean } from "zod";
 import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 
 export interface Lunchbox {
@@ -6,7 +6,7 @@ export interface Lunchbox {
     lbname: string
 };
 
-export async function share_lunchbox(lbname: string, data: StrictMaster, controller?: AbortController): Promise<boolean> {
+export async function upload_lunchbox(lbname: string, data: StrictMaster, controller?: AbortController): Promise<boolean> {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
@@ -33,10 +33,6 @@ export async function fetch_lunchbox(lbname: string, controller?: AbortControlle
     
     const res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
         method: "GET",
-        headers: {
-            "Content-Type": "application/json",
-            "If-None-Match": "*"
-        },
         signal: controller?.signal
     });
 
@@ -48,8 +44,51 @@ export async function fetch_lunchbox(lbname: string, controller?: AbortControlle
 }
 
 
-export const Schema_CheckRequest = z.object({
-    lbname: z.string().min(3).max(20)
+export const Schema_CheckRequestResp = z.object({
+    exists: z.boolean()
 })
 
-export type CheckRequest = z.infer<typeof Schema_CheckRequest>
+export type CheckRequestResp = z.infer<typeof Schema_CheckRequestResp>
+export interface AvailabilityCheckRes {
+    success: boolean;
+    accepted: boolean;
+    errmsg: string|null;
+};
+
+
+export async function check_validity(lbname: string): Promise<AvailabilityCheckRes> {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/check/${lbname}`);
+
+    switch (res.status) {
+        case 200:
+            const body = await res.json().catch(() => null);
+            if (body === null || !Schema_CheckRequestResp.validate(body)) {
+                return {
+                    success: false,
+                    accepted: false,
+                    errmsg: "Corrupted server response"
+                }
+            }
+
+            return {
+                success: true,
+                accepted: body.exists,
+                errmsg: null
+            }
+        
+        case 400:
+            return {
+                success: false,
+                accepted: false,
+                errmsg: "Invalid name"
+            }
+    }
+
+    console.log(res.status);
+    
+    return {
+        success: false,
+        accepted: false,
+        errmsg: "Server error"
+    };
+}

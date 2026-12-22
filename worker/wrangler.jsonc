@@ -21,5 +21,9 @@
                 "period": 60
             }
         }
-    ]
+    ],
+
+    "vars": {
+        "ORIGIN": "htpps://nastar-forever.github.io"
+    }
 }
