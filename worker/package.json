@@ -11,6 +11,15 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.176.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "cloudflare": "file:../../../../workers-types",
+    "typescript": "^7.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261216.1": true
   }
 }

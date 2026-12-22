@@ -29,9 +29,10 @@ export async function get_lunchbox_data(env: Env, lunchbox: string): Promise<Mas
 }
 
 
-export async function blindregist_lunchbox_data(env: Env, lbname: string, data: Master): Promise<void> {
+export async function blindregist_lunchbox_data(env: Env, lbname: string, data: Master): Promise<boolean> {
     await env.DB
     .prepare("INSERT INTO lunchboxes (lbname, lbdata) VALUES (?1, ?2)")
     .bind(lbname, JSON.stringify(data))
     .run();
+    return true
 }

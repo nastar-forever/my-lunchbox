@@ -1,3 +1,4 @@
+import z from "zod";
 import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 
 export interface Lunchbox {
@@ -36,13 +37,19 @@ export async function fetch_lunchbox(lbname: string, controller?: AbortControlle
             "Content-Type": "application/json",
             "If-None-Match": "*"
         },
-        signal: controller?.signal,
-        body: JSON.stringify(lbname)
+        signal: controller?.signal
     });
 
     const body = await res.json().catch(() => null);
-    if (!res.ok || body === null) fail(res.status);
+    if (!res.ok || body === null) return fail(res.status);
 
     if (!Schema_StrictMaster.validate(body)) return fail(ERROR_BAD_LUNCHBOX);
     return ok(body);
 }
+
+
+export const Schema_CheckRequest = z.object({
+    lbname: z.string().min(3).max(20)
+})
+
+export type CheckRequest = z.infer<typeof Schema_CheckRequest>

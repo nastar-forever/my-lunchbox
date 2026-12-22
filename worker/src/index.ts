@@ -1,12 +1,19 @@
+import z from "zod";
 import { Env } from "./_base";
-import { Master, Schema_Master } from "./typed/compartment";
-import { blindregist_lunchbox_data, get_lunchbox_data } from "./typed/db";
+import { Schema_Master } from "./typed/compartment";
+import { blindregist_lunchbox_data, get_lunchbox_data, is_lunchbox_exists } from "./typed/db";
+
+export const Schema_CheckRequest = z.object({
+    lbname: z.string().min(3).max(20)
+})
+
+export type CheckRequest = z.infer<typeof Schema_CheckRequest>
 
 
 function resp(data: any, status = 200, headers: Record<string, string> = {}) {
     const cors = {
-        "Access-Control-Allow-Origin": "https://nastar-forever.github.io/my-lunchbox",
-        "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+        "Access-Control-Allow-Origin": "https://nastar-forever.github.io",
+        "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, If-None-Match"
     }
 
@@ -52,7 +59,12 @@ export default {
                 const is_ok = Schema_Master.validate(body);
                 if (!is_ok) return resp({}, 400);
 
-                blindregist_lunchbox_data(env, lbname, body);
+                try {
+                    await blindregist_lunchbox_data(env, lbname, body);
+                } catch (err) {
+                    if (String(err).includes("UNIQUE constraint failed")) return resp({}, 409);
+                    return resp({}, 500);
+                }
                 return resp({}, 200);
 
             }
@@ -64,6 +76,16 @@ export default {
                 if (!data) return resp({}, 404);
                 return resp(data, 200);
             }
+        }
+
+        if (url.pathname === "/check" && request.method === "POST") {
+            const body = await read_body(request);
+            const parsed = Schema_CheckRequest.safeParse(body);
+
+            if (!parsed.success) return resp({}, 400);
+            const exists = is_lunchbox_exists(env, parsed.data.lbname);
+
+            return resp(exists, 200);
         }
 
         return resp({}, 404);
