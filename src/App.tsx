@@ -14,7 +14,7 @@ import BranchCompartmentEditControls from "./components/compartment/BranchCompar
 import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
-import { id } from "zod/locales";
+import type { StrictMaster } from "./components/typed/strictschema";
 
 const MIN_PART_REM = 4;
 
@@ -69,345 +69,357 @@ const master = create_compartment(
 
 
 
-export default function App() {
-    const [master_val, master_set] = useState(master);
-    // const [master_val, master_set] = useState(mockmaster);
-    
-    function set_content(id: string, content: PartContent) {
-        master_set((old) => produce(old, (draft) => {
-            const node = find_node(draft, id);
-            if (node && node.type === "part") node.content = content;
-        }));
-    }
-
-    function apply_props_ov(id: string, overrides: CompartmentOverrides) {
-        master_set((old) => produce(old, (draft) => {
-            const node = find_node(draft, id);
-            if (node) Object.assign(node.properties, overrides);
-        }));
-    }
-
-    // function reset_props(id: string, delkeys: keyof CompartmentOverrides) {
-    //     master_set((old) => produce(old, (draft) => {
-    //         const node = find_node(draft, id);
-    //         if (node && node.type !== "part") delete node.properties[delkeys];
-    //     }))
-    // }
-
-
-    // function LunchboxExtraComponents(node: Node) {
-    //     return (<>
-    //         <CompartmentEditControls
-    //             root={master_val}
-    //             node={node}
-
-    //             on_split={(dir, at_after) => {
-    //                 master_set((old) => (
-    //                     split_node(
-    //                         old,
-    //                         node.id,
-    //                         dir,
-    //                         at_after,
-    //                         create_editable_part
-    //                     )
-    //                 ))
-    //             }}
-
-    //             on_delete={() => (
-    //                 master_set((old) => merge_nodes(old, node.id))
-    //             )}
-
-    //             on_grab={on_grab}
-    //             allow_compartment_edit={true}
-    //             on_override={(override) => {
-    //                 const owner = find_parent(master_val, node.id);
-    //                 if (owner) apply_props_ov(owner.id, override);
-    //             }}
-    //         />
-
-    //         {node.type === "part" && (
-    //             <PartEditControls
-    //                 content={node.content}
-    //                 on_change={(content) => set_content(node.id, content)}
-    //             />)}
-    //     </>)
-    // }
-
-    const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
-    const spans = Object.fromEntries(
-        Object.entries(anchoring).map(
-            ([id, val]) => [id, find_span(master_val, val)]
-        )
-    );
-
-    function can_create(dir: Direction) {
-        const sel = dir === "row" ? "size_h" : "size_w";
-        const lines = dir === "row" ? [master_val] : master_val.children as Compartment[];
-        const inner = master_val[sel] - 2;
-        const {gap} = find_actual_props(master_val, master_val.id);
-
-        return lines.every((line) => {
-            const num = line.children.length;
-            const smallest = Math.min(
-                100 / (num + 1),
-                ...line.children.map((part) => part[sel] * (num / (num + 1)))
-            );
-
-            return (smallest / 100) * inner - 2 * gap >= MIN_PART_REM;
-        })
-    }
-    
-    function on_create(idx: number, dir: Direction, forward: boolean) {
-        const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
-        const collen = (master_val.children[0] as Compartment).children.length;
-
-        const address = forward ? idx + 1 : idx;
-        const new_anchors = shift_anchoring(anchoring, dir, address);
-
-        const insert = (comp: Compartment, factory: () => Node) => {
-            const s = dir === "row" ? "size_h" : "size_w";
-            const share = 1 / (comp.children.length + 1);
-            const remnants = 1 - share;
-
-            comp.children.forEach((child) => { child[s] *= remnants; });
-            comp.children.splice(idx, 1, ...pair(
-                comp.children[idx],
-                { ...factory(), [s]: 100 * share }
-            ));
-        };
-
-
-        set_anchoring(new_anchors);
-        master_set((old) => produce(old, (draft) => {
-            if (dir === "column") {
-                (draft.children as Compartment[]).forEach((row) => insert(row, create_editable_part));
-            } else {
-                insert(draft, () => n_child(collen));
-            }
-
-
-            for (const [id, span] of Object.entries(new_anchors)) {
-                const prev = anchoring[id];
-
-                if (span.x_cols === prev.x_cols && span.y_rows === prev.y_rows) continue;
-                const content_ref = { type: "reference", anchor_id: id } as const;
-
-                if (dir === "row") {
-                    const row = draft.children[address] as Compartment;
-                    row.children.slice(span.x_addr, span.x_addr + span.x_cols).forEach((part) => {
-                        (part as Part).content = content_ref;
-                    });
-
-                } else {
-                    (draft.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows).forEach((row) => {
-                        (row.children[address] as Part).content = content_ref;
-                    });
-                }
-            }
-        }));
-    }
-
-
-    function on_delete(idx: number, dir: Direction) {
-        const [new_master, new_anchors] = delete_line(master_val, anchoring, dir, idx);
-        master_set(new_master);
-        set_anchoring(new_anchors);
-    }
-
-    function on_content_delete(id: string) {
-        master_set((old) => produce(old, (draft) => {
-            const node = find_node(draft, id);
-            if (!node || node.type !== "part") return;
-
-            node.content = {
-                type: "empty"
-            };
-        }))
-    }
-
-
-    type PEvent = React.PointerEvent<HTMLButtonElement>;
-    function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
-        const dir = edge.parent.direction;
-        const get_axis = (ev: PointerEvent) => {
-            return dir === "row" ? ev.clientX : ev.clientY;
+export default {
+    Mainpage () {
+        const [master_val, master_set] = useState(master);
+        // const [master_val, master_set] = useState(mockmaster);
+        
+        function set_content(id: string, content: PartContent) {
+            master_set((old) => produce(old, (draft) => {
+                const node = find_node(draft, id);
+                if (node && node.type === "part") node.content = content;
+            }));
         }
 
-        const span = anchoring[owner.id];
-        const seed = span ? find_group_edges(master_val, span, dir, forward)[0] : edge;
-        if (!seed) return;
+        function apply_props_ov(id: string, overrides: CompartmentOverrides) {
+            master_set((old) => produce(old, (draft) => {
+                const node = find_node(draft, id);
+                if (node) Object.assign(node.properties, overrides);
+            }));
+        }
+
+        // function reset_props(id: string, delkeys: keyof CompartmentOverrides) {
+        //     master_set((old) => produce(old, (draft) => {
+        //         const node = find_node(draft, id);
+        //         if (node && node.type !== "part") delete node.properties[delkeys];
+        //     }))
+        // }
 
 
-        const edges = find_linked_edges(master_val, Object.values(anchoring), seed);
-        const axis = get_axis(event.nativeEvent);
+        // function LunchboxExtraComponents(node: Node) {
+        //     return (<>
+        //         <CompartmentEditControls
+        //             root={master_val}
+        //             node={node}
 
+        //             on_split={(dir, at_after) => {
+        //                 master_set((old) => (
+        //                     split_node(
+        //                         old,
+        //                         node.id,
+        //                         dir,
+        //                         at_after,
+        //                         create_editable_part
+        //                     )
+        //                 ))
+        //             }}
 
-        const group_of = (edge: Edge): Node[] => {
-            if (!span) return [];
-            const rows = (master_val.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows);
-            if (dir === "column") return rows;
-            return rows.some((row) => row.id === edge.parent.id)
-                ? edge.parent.children.slice(span.x_addr, span.x_addr + span.x_cols)
-                : [];
-        };
+        //             on_delete={() => (
+        //                 master_set((old) => merge_nodes(old, node.id))
+        //             )}
 
+        //             on_grab={on_grab}
+        //             allow_compartment_edit={true}
+        //             on_override={(override) => {
+        //                 const owner = find_parent(master_val, node.id);
+        //                 if (owner) apply_props_ov(owner.id, override);
+        //             }}
+        //         />
 
-        const profiles = edges.map((edge) => create_resize_profile(axis, edge, group_of(edge), forward));
-        if (profiles.length === 0 || profiles.some((prof) => prof === null)) return;
-        const real_profiles = profiles as ResizeProfile[];
+        //         {node.type === "part" && (
+        //             <PartEditControls
+        //                 content={node.content}
+        //                 on_change={(content) => set_content(node.id, content)}
+        //             />)}
+        //     </>)
+        // }
 
+        const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
+        const spans = Object.fromEntries(
+            Object.entries(anchoring).map(
+                ([id, val]) => [id, find_span(master_val, val)]
+            )
+        );
 
-        const on_move = (ev: PointerEvent) => {
-            const new_as = calc_shared_new_a_portions(get_axis(ev), real_profiles);
+        function can_create(dir: Direction) {
+            const sel = dir === "row" ? "size_h" : "size_w";
+            const lines = dir === "row" ? [master_val] : master_val.children as Compartment[];
+            const inner = master_val[sel] - 2;
+            const {gap} = find_actual_props(master_val, master_val.id);
 
-            master_set((old) => real_profiles.reduce(
-                (acc, prof, idx) => resize_tracks(acc, prof.a_ids, prof.b_ids, new_as[idx]),
-                old
-            ));
-        };
-
-
-        const on_release = () => {
-            window.removeEventListener("pointermove", on_move);
-            window.removeEventListener("pointerup", on_release);
-        };
-
-        window.addEventListener("pointermove", on_move);
-        window.addEventListener("pointerup", on_release);
-    }
-
-
-    function on_merge(id: string, dir: Direction, forward: boolean) {
-        const s_size = dir === "row" ? "x_cols" : "y_rows";
-        const s_addr = dir === "row" ? "x_addr" : "y_addr";
-
-        const address = find_address(master_val, id);
-        if (!address) return;
-
-        const span = anchoring[id] ?? {
-            ...address,
-            x_cols: 1,
-            y_rows: 1,
-        };
-
-        const nodes = find_group_neighbours(master_val, span, dir, forward);
-
-        // In the case of virgin part
-        if (!(id in anchoring)) {
-            const target = nodes[0];
-            const anchor_id =
-                target.content.type === "reference"
-                ? target.content.anchor_id
-                : (
-                    target.id in anchoring
-                    ? target.id
-                    : null
+            return lines.every((line) => {
+                const num = line.children.length;
+                const smallest = Math.min(
+                    100 / (num + 1),
+                    ...line.children.map((part) => part[sel] * (num / (num + 1)))
                 );
 
-            if (anchor_id) return on_merge(anchor_id, dir, !forward);
+                return (smallest / 100) * inner - 2 * gap >= MIN_PART_REM;
+            })
+        }
+        
+        function on_create(idx: number, dir: Direction, forward: boolean) {
+            const pair = (a: Node, b: Node) => forward ? [a, b] : [b, a];
+            const collen = (master_val.children[0] as Compartment).children.length;
+
+            const address = forward ? idx + 1 : idx;
+            const new_anchors = shift_anchoring(anchoring, dir, address);
+
+            const insert = (comp: Compartment, factory: () => Node) => {
+                const s = dir === "row" ? "size_h" : "size_w";
+                const share = 1 / (comp.children.length + 1);
+                const remnants = 1 - share;
+
+                comp.children.forEach((child) => { child[s] *= remnants; });
+                comp.children.splice(idx, 1, ...pair(
+                    comp.children[idx],
+                    { ...factory(), [s]: 100 * share }
+                ));
+            };
+
+
+            set_anchoring(new_anchors);
+            master_set((old) => produce(old, (draft) => {
+                if (dir === "column") {
+                    (draft.children as Compartment[]).forEach((row) => insert(row, create_editable_part));
+                } else {
+                    insert(draft, () => n_child(collen));
+                }
+
+
+                for (const [id, span] of Object.entries(new_anchors)) {
+                    const prev = anchoring[id];
+
+                    if (span.x_cols === prev.x_cols && span.y_rows === prev.y_rows) continue;
+                    const content_ref = { type: "reference", anchor_id: id } as const;
+
+                    if (dir === "row") {
+                        const row = draft.children[address] as Compartment;
+                        row.children.slice(span.x_addr, span.x_addr + span.x_cols).forEach((part) => {
+                            (part as Part).content = content_ref;
+                        });
+
+                    } else {
+                        (draft.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows).forEach((row) => {
+                            (row.children[address] as Part).content = content_ref;
+                        });
+                    }
+                }
+            }));
         }
 
-        if (nodes.some(
-            (node) => node.content.type === "reference" || node.id in anchoring
-        )) return;
 
-        const tempspan = {...span};
-        tempspan[s_size] += 1;
-        if (!forward) tempspan[s_addr] -= 1;
+        function on_delete(idx: number, dir: Direction) {
+            const [new_master, new_anchors] = delete_line(master_val, anchoring, dir, idx);
+            master_set(new_master);
+            set_anchoring(new_anchors);
+        }
 
-        const aligned = align_span(
-            master_val,
-            Object.values(anchoring),
-            tempspan,
-            address.y_addr
-        );
-        if (!aligned) return;
+        function on_content_delete(id: string) {
+            master_set((old) => produce(old, (draft) => {
+                const node = find_node(draft, id);
+                if (!node || node.type !== "part") return;
 
-        set_anchoring({...anchoring, [id]: tempspan});
-        master_set(() => produce(aligned, (draft) => {
-            find_group_neighbours(draft, span, dir, forward).forEach((node) => {
                 node.content = {
-                    type: "reference",
-                    anchor_id: id
-                }
-            })
-        }))
-    }
+                    type: "empty"
+                };
+            }))
+        }
 
 
-    function on_unmerge(id: string) {
-        if (!(id in anchoring)) return;
+        type PEvent = React.PointerEvent<HTMLButtonElement>;
+        function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
+            const dir = edge.parent.direction;
+            const get_axis = (ev: PointerEvent) => {
+                return dir === "row" ? ev.clientX : ev.clientY;
+            }
 
-        master_set((old) => produce(old, (draft) => {
-            const nodes = find_anchoring_nodes(draft, id, anchoring, false) as Part[]|null;
-            nodes?.forEach((node) => {
-                node.content = {type: "empty"};
-            })
-        }))
-
-        set_anchoring((old) => produce(old, (draft) => {
-            delete draft[id];
-        }))
-    }
+            const span = anchoring[owner.id];
+            const seed = span ? find_group_edges(master_val, span, dir, forward)[0] : edge;
+            if (!seed) return;
 
 
+            const edges = find_linked_edges(master_val, Object.values(anchoring), seed);
+            const axis = get_axis(event.nativeEvent);
 
-    function LunchboxExtraComponents(node: Node) {
+
+            const group_of = (edge: Edge): Node[] => {
+                if (!span) return [];
+                const rows = (master_val.children as Compartment[]).slice(span.y_addr, span.y_addr + span.y_rows);
+                if (dir === "column") return rows;
+                return rows.some((row) => row.id === edge.parent.id)
+                    ? edge.parent.children.slice(span.x_addr, span.x_addr + span.x_cols)
+                    : [];
+            };
+
+
+            const profiles = edges.map((edge) => create_resize_profile(axis, edge, group_of(edge), forward));
+            if (profiles.length === 0 || profiles.some((prof) => prof === null)) return;
+            const real_profiles = profiles as ResizeProfile[];
+
+
+            const on_move = (ev: PointerEvent) => {
+                const new_as = calc_shared_new_a_portions(get_axis(ev), real_profiles);
+
+                master_set((old) => real_profiles.reduce(
+                    (acc, prof, idx) => resize_tracks(acc, prof.a_ids, prof.b_ids, new_as[idx]),
+                    old
+                ));
+            };
+
+
+            const on_release = () => {
+                window.removeEventListener("pointermove", on_move);
+                window.removeEventListener("pointerup", on_release);
+            };
+
+            window.addEventListener("pointermove", on_move);
+            window.addEventListener("pointerup", on_release);
+        }
+
+
+        function on_merge(id: string, dir: Direction, forward: boolean) {
+            const s_size = dir === "row" ? "x_cols" : "y_rows";
+            const s_addr = dir === "row" ? "x_addr" : "y_addr";
+
+            const address = find_address(master_val, id);
+            if (!address) return;
+
+            const span = anchoring[id] ?? {
+                ...address,
+                x_cols: 1,
+                y_rows: 1,
+            };
+
+            const nodes = find_group_neighbours(master_val, span, dir, forward);
+
+            // In the case of virgin part
+            if (!(id in anchoring)) {
+                const target = nodes[0];
+                const anchor_id =
+                    target.content.type === "reference"
+                    ? target.content.anchor_id
+                    : (
+                        target.id in anchoring
+                        ? target.id
+                        : null
+                    );
+
+                if (anchor_id) return on_merge(anchor_id, dir, !forward);
+            }
+
+            if (nodes.some(
+                (node) => node.content.type === "reference" || node.id in anchoring
+            )) return;
+
+            const tempspan = {...span};
+            tempspan[s_size] += 1;
+            if (!forward) tempspan[s_addr] -= 1;
+
+            const aligned = align_span(
+                master_val,
+                Object.values(anchoring),
+                tempspan,
+                address.y_addr
+            );
+            if (!aligned) return;
+
+            set_anchoring({...anchoring, [id]: tempspan});
+            master_set(() => produce(aligned, (draft) => {
+                find_group_neighbours(draft, span, dir, forward).forEach((node) => {
+                    node.content = {
+                        type: "reference",
+                        anchor_id: id
+                    }
+                })
+            }))
+        }
+
+
+        function on_unmerge(id: string) {
+            if (!(id in anchoring)) return;
+
+            master_set((old) => produce(old, (draft) => {
+                const nodes = find_anchoring_nodes(draft, id, anchoring, false) as Part[]|null;
+                nodes?.forEach((node) => {
+                    node.content = {type: "empty"};
+                })
+            }))
+
+            set_anchoring((old) => produce(old, (draft) => {
+                delete draft[id];
+            }))
+        }
+
+
+
+        function LunchboxExtraComponents(node: Node) {
+            return (
+            <>
+            <BranchCompartmentEditControls
+                root={master_val} node={node} spans={anchoring} on_merge={on_merge} on_unmerge={on_unmerge}
+                on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
+                on_change={set_content}
+                on_content_delete={on_content_delete}
+
+                allow_compartment_edit={true}
+                on_override={(override) => apply_props_ov(node.id, override)}
+            />
+            </>)
+        }
+
         return (
-        <>
-        <BranchCompartmentEditControls
-            root={master_val} node={node} spans={anchoring} on_merge={on_merge} on_unmerge={on_unmerge}
-            on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
-            on_change={set_content}
-            on_content_delete={on_content_delete}
+            <div>
+                <div className="page">
+                    <div className="apptitle">
+                        <div style={{fontWeight: "normal"}}>Oh, Hello there!</div>
+                        <div style={{fontSize: "4rem", fontWeight: "normal"}}>
+                            Want to create your {" "}
+                            <span style={{fontSize: "5rem", fontFamily:"'Sour Gummy', 'sans-serif'"} as CSSProperties}>Lunchbox?</span>
+                        </div>
 
-            allow_compartment_edit={true}
-            on_override={(override) => apply_props_ov(node.id, override)}
-        />
-        </>)
-    }
-
-    return (
-        <div>
-            <div className="page">
-                <div className="apptitle">
-                    <div style={{fontWeight: "normal"}}>Oh, Hello there!</div>
-                    <div style={{fontSize: "4rem", fontWeight: "normal"}}>
-                        Want to create your {" "}
-                        <span style={{fontSize: "5rem", fontFamily:"'Sour Gummy', 'sans-serif'"} as CSSProperties}>Lunchbox?</span>
-                    </div>
-
-                    <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
-                        <p>
-                            A 'blog'-making website inspired by lunchboxes and a literal 'bento box'.
-                        </p>
-                        <div>
-                            It's still heavily WIP. But hey, you can <a href="#try-lunchbox">try</a>.
+                        <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
+                            <p>
+                                A 'blog'-making website inspired by lunchboxes and a literal 'bento box'.
+                            </p>
+                            <div>
+                                It's still heavily WIP. But hey, you can <a href="#try-lunchbox">try</a>.
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div className={"page"} id="try-lunchbox">
-                <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
-                    <div className="master-edit">
-                        <MasterEditControls
-                            root={master_val}
-                            on_override={(override) => apply_props_ov(master_val.id, override)}
+                <div className={"page"} id="try-lunchbox">
+                    <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
+                        <div className="master-edit">
+                            <MasterEditControls
+                                root={master_val}
+                                on_override={(override) => apply_props_ov(master_val.id, override)}
+                            />
+                        </div>                    
+
+                        <UniversalView
+                            className={EDIT_WRAP_CLASS}
+                            node={master_val}
+                            spans={spans}
+
+                            extra_components={LunchboxExtraComponents}
                         />
-                    </div>                    
 
-                    <UniversalView
-                        className={EDIT_WRAP_CLASS}
-                        node={master_val}
-                        spans={spans}
-
-                        extra_components={LunchboxExtraComponents}
-                    />
-
-                    <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
+                        <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
+                    </div>
                 </div>
             </div>
+        )
+    },
+
+    Viewer ({root}: {root: StrictMaster}) {
+        return <div className="page">
+            <div className="lunchbox">
+                <UniversalView
+                    node={root}
+                />
+            </div>
         </div>
-    )
+    }
 }

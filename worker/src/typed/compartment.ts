@@ -112,3 +112,4 @@ export const Schema_Master = Schema_Compartment.extend({
 export type Compartment = z.infer<typeof Schema_Compartment>;
 export type Children = z.infer<typeof Schema_Children>;
 export type Node = z.infer<typeof Schema_Node>;
+export type Master = z.infer<typeof Schema_Master>;

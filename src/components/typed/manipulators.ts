@@ -190,7 +190,7 @@ export function resize_pair(
 }
 
 
-function pos_before(row: Compartment, col: number) {
+export function pos_before(row: Compartment, col: number) {
     return row.children.slice(0, col).reduce((acc, part) => acc + part.size_w, 0);
 }
 
