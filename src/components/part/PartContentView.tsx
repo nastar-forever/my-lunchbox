@@ -19,7 +19,7 @@ export default function PartContentView({content}: {content: PartContent}) {
                 <div style={{
                     display: "flex",
                     flexDirection: "column",
-                    justifyContent: JUSTIFY_MAP[content.justify],
+                    justifyContent: "safe " + JUSTIFY_MAP[content.justify],
                     padding: content.padding + "rem",
                     paddingTop: content.padding + "rem",
                     paddingBottom: content.padding + "rem",
@@ -34,7 +34,8 @@ export default function PartContentView({content}: {content: PartContent}) {
                         fontStyle: content.italic ? "italic" : "normal",
                         fontFamily: FONTS[content.font],
                         textAlign: ALIGNS[content.align],
-                        translate: "0 calc(var(--lunchbox-depth) / 2)"
+                        translate: "0 calc(var(--lunchbox-depth) / 2)",
+                        overflowWrap: "anywhere"
                     }}>{content.text}</span>
                 </div>
             )

@@ -14,12 +14,10 @@ import BranchCompartmentEditControls from "./components/compartment/BranchCompar
 import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
-import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
+import { MAX_COLUMN, MAX_ROW, Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 import { useParams } from "react-router";
 import { ERROR_BAD_LUNCHBOX, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
 import ShareDialogue, { type DialogueReport } from "./components/interface/ShareDialogue";
-
-const MIN_PART_REM = 4;
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -139,20 +137,9 @@ export default {
         );
 
         function can_create(dir: Direction) {
-            const sel = dir === "row" ? "size_h" : "size_w";
-            const lines = dir === "row" ? [master_val] : master_val.children as Compartment[];
-            const inner = master_val[sel] - 2;
-            const {gap} = find_actual_props(master_val, master_val.id);
-
-            return lines.every((line) => {
-                const num = line.children.length;
-                const smallest = Math.min(
-                    100 / (num + 1),
-                    ...line.children.map((part) => part[sel] * (num / (num + 1)))
-                );
-
-                return (smallest / 100) * inner - 2 * gap >= MIN_PART_REM;
-            })
+            return dir === "row"
+            ? master_val.children.length < MAX_ROW
+            : (master_val.children[0] as Compartment).children.length < MAX_COLUMN;
         }
         
         function on_create(idx: number, dir: Direction, forward: boolean) {
@@ -249,8 +236,8 @@ export default {
                     : [];
             };
 
+            const profiles = edges.map((edge) => create_resize_profile(axis, edge, group_of(edge), forward))
 
-            const profiles = edges.map((edge) => create_resize_profile(axis, edge, group_of(edge), forward));
             if (profiles.length === 0 || profiles.some((prof) => prof === null)) return;
             const real_profiles = profiles as ResizeProfile[];
 

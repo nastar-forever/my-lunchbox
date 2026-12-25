@@ -18,9 +18,10 @@
     box-shadow:
         0 var(--lunchbox-depth) 0 var(--lunchbox-3rd-color),
         0 1.75rem 2rem var(--lunchbox-2nd-shadow);
+    overflow: clip;
 }
 
-.compartment.master::after {
+.compawrap:has(> .compartment.master)::after {
     content: "";
     position: absolute;
     bottom: -1.5rem;
@@ -31,6 +32,15 @@
     border-radius: 0.5rem;
     background-color: #e8eef3;
     box-shadow: 0 0.25rem #aab8c4;
+}
+
+.compawrap:has(> .compartment.master) {
+    position: relative;
+}
+
+.compartment.master > .compawrap {
+    overflow: clip;
+    border-radius: 0;
 }
 
 .image-wrapper {

@@ -6,8 +6,10 @@ import { find_anchoring } from "./finder";
 import { pos_before } from "./manipulators";
 
 export const MIN_POR = 2;
-const MAX_COLUMN = 16;
-const MAX_ROW = 11;
+
+// Curated from trial and errors
+export const MAX_COLUMN = 16;
+export const MAX_ROW = 11;
 
 export const Schema_StrictPart = z.object({
     id: z.string(),

@@ -50,3 +50,11 @@
     width: var(--size-x);
     height: var(--size-y);
 }
+
+
+.part-body {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    border-radius: inherit;
+}

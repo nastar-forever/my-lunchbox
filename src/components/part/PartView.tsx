@@ -21,7 +21,9 @@ export default function PartView({ span, node, className, extra_components}: Pro
 
     const body = (
         <>
-            <PartContentView content={node.content} />
+            <div className="part-body">
+                <PartContentView content={node.content} />
+            </div>
             {extra_components?.(node)}
         </>
     )
