@@ -75,6 +75,7 @@ const master = create_compartment(
 export default {
     Mainpage () {
         const [master_val, master_set] = useState(master);
+        const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
 
         async function on_share(lbname: string): Promise<DialogueReport> {
             if (!Schema_StrictMaster.validate(master_val)) {
@@ -104,7 +105,7 @@ export default {
                 }
             }
 
-            const url = `${import.meta.env.BASE_URL}/{lbname}`
+            const url = `${import.meta.env.BASE_URL}lunchbox/${lbname}`
 
             return {
                 success: res,
@@ -114,7 +115,6 @@ export default {
             }
         }
 
-        const [dialogue, _] = useState<React.ReactNode>(<ShareDialogue on_success={on_share} />);
         // const [master_val, master_set] = useState(mockmaster);
         
         function set_content(id: string, content: PartContent) {
@@ -404,9 +404,12 @@ export default {
                         />
 
                         <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
-                        <button className="sharebttn">Share lunchbox</button>
+                        <button className="sharebttn" onClick={() => set_active_didx(1)}>Share lunchbox</button>
 
-                        {dialogue}
+                        {[
+                            null,
+                            <ShareDialogue on_success={on_share} on_close={() => set_active_didx(0)} />
+                        ][active_didx]}
                     </div>
                 </div>
             </div>

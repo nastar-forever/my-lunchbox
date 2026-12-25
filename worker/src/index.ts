@@ -53,6 +53,10 @@ export default {
         const url = new URL(request.url);
         const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
         const cors = get_cors(request, env);
+
+        if (request.method === "OPTIONS") {
+            return new Response(null, {status: 204, headers: cors});
+        }
         
         const { success } = await env.GENERAL_LIMITER.limit({key: ip});
         if (!success) return resp({}, 429, {...cors, "Retry-After": "60"});

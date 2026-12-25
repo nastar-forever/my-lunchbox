@@ -24,6 +24,6 @@
     ],
 
     "vars": {
-        "ORIGIN": "htpps://nastar-forever.github.io"
+        "ORIGIN": "https://nastar-forever.github.io"
     }
 }

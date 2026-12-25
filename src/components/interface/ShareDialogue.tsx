@@ -10,6 +10,7 @@ export interface DialogueReport {
 
 interface Props {
     on_success: (lbname: string) => Promise<DialogueReport>;
+    on_close: () => void;
 };
 
 export default function ShareDialogue(props: Props) {
@@ -57,7 +58,7 @@ export default function ShareDialogue(props: Props) {
 
     return (
         <div className="dialogue">
-            <button className="closebttn">Close</button>
+            <button onClick={props.on_close} className="closebttn">Close</button>
 
             <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
                 <p>Enter Lunchbox name</p>
