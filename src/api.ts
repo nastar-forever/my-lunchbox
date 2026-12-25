@@ -3,18 +3,30 @@ import { Schema_StrictMaster, type StrictMaster } from "./components/typed/stric
 
 export const TIMEOUT_MS = 5000;
 
+export const Schema_LunchboxData = z.object({
+    master: Schema_StrictMaster,
+    author: z.string().min(3).max(20),
+    title: z.string().min(3).max(50)
+})
 
-export interface Lunchbox {
-    lbdata: string;
-    lbname: string
-};
+export type LunchboxData = z.infer<typeof Schema_LunchboxData>;
 
-export async function upload_lunchbox(lbname: string, data: StrictMaster, signal?: AbortSignal): Promise<boolean> {
+export async function upload_lunchbox(
+    lbname: string, 
+    data: StrictMaster,
+    title: string,
+    author: string,
+    signal?: AbortSignal
+): Promise<boolean> {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         signal: signal,
-        body: JSON.stringify(data)
+        body: JSON.stringify({
+            master: data,
+            author: author,
+            title: title
+        } satisfies LunchboxData)
     });
 
     return res.ok;
@@ -23,10 +35,9 @@ export async function upload_lunchbox(lbname: string, data: StrictMaster, signal
 export const ERROR_BAD_LUNCHBOX = 11429;
 export const ERROR_TIMEOUT = 408;
 
-
 export type FetchedLunchbox = {
     success: true;
-    lbdata: StrictMaster;
+    data: LunchboxData
 } | {
     success: false;
     code: number;
@@ -34,7 +45,7 @@ export type FetchedLunchbox = {
 
 export async function fetch_lunchbox(lbname: string, signal?: AbortSignal): Promise<FetchedLunchbox> {
     const fail = (code: number) => ({success: false, code} as const);
-    const ok = (lbdata: StrictMaster) => ({success: true, lbdata} as const);
+    const ok = (data: LunchboxData) => ({success: true, data} as const);
     let res: Response;
 
     try {
@@ -54,8 +65,9 @@ export async function fetch_lunchbox(lbname: string, signal?: AbortSignal): Prom
     const body = await res.json().catch(() => null);
     if (!res.ok || body === null) return fail(res.status);
 
-    if (!Schema_StrictMaster.validate(body)) return fail(ERROR_BAD_LUNCHBOX);
-    return ok(body);
+    const parsed = Schema_LunchboxData.safeParse(body);
+    if (!parsed.success) return fail(ERROR_BAD_LUNCHBOX);
+    return ok(parsed.data);
 }
 
 

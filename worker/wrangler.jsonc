@@ -7,7 +7,7 @@
         {
             "binding": "DB",
             "database_name": "my-lunchbox",
-            "database_id": "94f47150-8b2c-48fd-96e9-589a05acb887",
+            "database_id": "1dd1973e-d9e7-4bd0-9d82-2ebc53d71fc9",
             "migrations_dir": "./migrations"
         }
     ],

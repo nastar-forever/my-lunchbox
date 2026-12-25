@@ -75,18 +75,25 @@ export default {
         const [master_val, master_set] = useState(master);
         const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
 
-        async function on_share(lbname: string): Promise<DialogueReport> {
-            if (!Schema_StrictMaster.validate(master_val)) {
-                return {
-                    success: false,
-                    message: "Somehow, your lunchbox is corrupted and cannot be verified"
-                }
-            }
-
+        async function on_share(lbname: string, title: string, author: string): Promise<DialogueReport> {
             let res: boolean;
 
             try {
-                res = await upload_lunchbox(lbname, master_val);
+                if (!Schema_StrictMaster.validate(master_val)) {
+                    return {
+                        success: false,
+                        message: "Somehow, your lunchbox is corrupted and cannot be verified"
+                    }
+                }
+
+                res = await upload_lunchbox(
+                    lbname,
+                    master_val as StrictMaster,
+                    title,
+                    author,
+                    AbortSignal.timeout(TIMEOUT_MS)
+                );
+
             } catch (err) {
                 if (err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name)) {
                     return {
@@ -406,6 +413,8 @@ export default {
     Viewer () {
         const {name} = useParams<{name: string}>();
         const [lunchbox, set_lunchbox] = useState<StrictMaster|null>(null);
+        const [author, set_author] = useState<string|null>(null);
+        const [title, set_title] = useState<string|null>(null);
         const [error, set_error] = useState("");
 
         useEffect(() => {
@@ -424,9 +433,14 @@ export default {
                     )
                 }
 
-                return res.lbdata;
+                return res.data;
             })
-            .then(set_lunchbox)
+            .then((data) => {
+                console.log(data);
+                set_lunchbox(data.master);
+                set_author(data.author);
+                set_title(data.title);
+            })
             .catch((err: Error) => {
                 if (err.name !== "AbortError") set_error(err.message);
             })
@@ -449,12 +463,19 @@ export default {
         if (error) return <p>{error}</p>;
         if (!lunchbox) return<p>Loading...</p>
 
-        return <div className="page">
-            <div className="lunchbox">
-                <UniversalView
-                    node={lunchbox}
-                />
+        return (
+        <div style={{maxWidth: "100vw", margin: "10rem", marginTop: "50vh", display: "flex", flexDirection: "column", gap: "5rem"}}>
+            <div id="tauthor" style={{translate: "0 -50%", display: "flex", flexDirection: "column", gap: "0.5rem", alignSelf: "center", alignItems: "center"}}>
+                <div style={{textAlign: "center", fontSize: "5rem", fontWeight: "bold", fontFamily: "'Sour Gummy', 'sans-serif'"}}>{title}</div>
+                <div style={{fontSize: "2rem", fontWeight: "lighter", color: "gray"}}>by {author}</div>
             </div>
-        </div>
+            <div className="page">
+                <div style={{}} className="lunchbox">
+                    <UniversalView
+                        node={lunchbox}
+                    />
+                </div>
+            </div>
+        </div>)
     }
 }

@@ -9,12 +9,14 @@ export interface DialogueReport {
 }
 
 interface Props {
-    on_success: (lbname: string) => Promise<DialogueReport>;
+    on_success: (lbname: string, title: string, author: string) => Promise<DialogueReport>;
     on_close: () => void;
 };
 
 export default function ShareDialogue(props: Props) {
     const [name, set_name] = useState("name");
+    const [author, set_author] = useState("anonymous");
+    const [title, set_title] = useState("Untitled Lunchbox");
     const [errmsg, set_errmsg] = useState<React.ReactNode>(null);
     const [succmsg, set_succmsg] = useState<React.ReactNode>(null);
     const [disabled, set_disabled] = useState(false);
@@ -24,13 +26,19 @@ export default function ShareDialogue(props: Props) {
         set_disabled(true);
 
         if (!/^[a-z0-9_]+$/.test(name)) {
-            set_errmsg("Name can only contain lowercase alphanumeric characters and underscore (_)");
+            set_errmsg("Lunchbox name can only contain lowercase alphanumeric characters and underscore (_)");
             set_disabled(false);
             return;
         }
 
-        if (name.length < 3 || name.length > 20) {
-            set_errmsg("Name length must at least be three characters and cannot exceed 20 characters");
+        if ([author, name].some((n) => n.length < 3 || n.length > 20)) {
+            set_errmsg("Lunchbox name and your name length must at least be three characters and cannot exceed 20 characters");
+            set_disabled(false);
+            return;
+        }
+        
+        if (title.length > 50) {
+            set_errmsg("Lunchbox title length cannot exceed 50 characters");
             set_disabled(false);
             return;
         }
@@ -43,17 +51,16 @@ export default function ShareDialogue(props: Props) {
         }
 
         if (!res.accepted) {
-            set_errmsg("Name already exist");
+            set_errmsg("Lunchbox name already exist");
             set_disabled(false);
             return;
         }
 
-        const rep = await props.on_success(name);
-        if (rep.success) {
-            set_succmsg(rep.message);
-            set_disabled(true);
+        const rep = await props.on_success(name, title, author);
+        if (rep.success) set_succmsg(rep.message)
+        else set_errmsg(rep.message);
 
-        } else set_errmsg(rep.message);
+        set_disabled(rep.success);
     }
 
     return (
@@ -64,6 +71,22 @@ export default function ShareDialogue(props: Props) {
                 <p>Enter Lunchbox name</p>
                 <input type="text"
                     onChange={(ev) => set_name(ev.target.value)}
+                />
+            </div>
+
+            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                <p>Enter Lunchbox title</p>
+                <input type="text"
+                    defaultValue={"Untitled Lunchbox"}
+                    onChange={(ev) => set_title(ev.target.value)}
+                />
+            </div>
+
+            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                <p>Enter your name</p>
+                <input type="text"
+                    defaultValue={"anonymous"}
+                    onChange={(ev) => set_author(ev.target.value)}
                 />
             </div>
 

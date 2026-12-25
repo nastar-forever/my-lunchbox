@@ -1,11 +1,12 @@
 import z from "zod";
 import { Env } from "./_base";
-import { Schema_Master } from "./typed/compartment";
-import { blindregist_lunchbox_data, get_lunchbox_data, is_lunchbox_exists } from "./typed/db";
+import { blindregist_lunchbox_data, get_lunchbox_data, is_lunchbox_exists, Schema_LunchboxData } from "./typed/db";
 
 export const Schema_CheckRequest = z.object({
     lbname: z.string().min(3).max(20)
 })
+
+export const Schema_UploadRequest = Schema_LunchboxData;
 
 export type CheckRequest = z.infer<typeof Schema_CheckRequest>
 
@@ -75,11 +76,18 @@ export default {
                 const body = await read_body(request);
 
                 // veritify
-                const is_ok = Schema_Master.validate(body);
-                if (!is_ok) return resp({}, 400, cors);
+                const parsed = Schema_UploadRequest.safeParse(body);
+                if (!parsed.success) return resp({}, 400, cors);
+                const data = parsed.data;
 
                 try {
-                    await blindregist_lunchbox_data(env, lbname, body);
+                    await blindregist_lunchbox_data(
+                        env,
+                        lbname,
+                        data.master,
+                        data.title, // Zod already handles the length
+                        data.author
+                    );
                 } catch (err) {
                     if (String(err).includes("UNIQUE constraint failed")) return resp({}, 409, cors);
                     return resp({}, 500, cors);
