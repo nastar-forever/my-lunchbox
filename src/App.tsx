@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type CSSProperties } from "react";
 import UniversalView from "./components/UniversalView";
-import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node, find_actual_props } from "./components/typed/finder";
+import { find_anchoring, type Direction, type Edge, find_span, find_group_edges, find_linked_edges, find_group_neighbours, find_address, find_anchoring_nodes, find_node } from "./components/typed/finder";
 import { create_editable_part, type Part, type PartContent } from "./components/typed/part";
 import type { CompartmentOverrides } from "./components/typed/properties";
 import { type Compartment, type Node, create_compartment } from "./components/typed/compartment";

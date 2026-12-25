@@ -25,7 +25,8 @@ export default function PartContentView({content}: {content: PartContent}) {
                     paddingBottom: content.padding + "rem",
                     boxSizing: "border-box",
                     width: "100%",
-                    height: "100%"
+                    height: "100%",
+                    containerType: "size"
                 }}>
                     <span style={{
                         width: "100%",
@@ -34,7 +35,7 @@ export default function PartContentView({content}: {content: PartContent}) {
                         fontStyle: content.italic ? "italic" : "normal",
                         fontFamily: FONTS[content.font],
                         textAlign: ALIGNS[content.align],
-                        translate: "0 calc(var(--lunchbox-depth) / 2)",
+                        translate: `${content.offset_x}cqw calc(var(--lunchbox-depth) / 2 + ${content.offset_y}cqh)`,
                         overflowWrap: "anywhere"
                     }}>{content.text}</span>
                 </div>
@@ -46,12 +47,15 @@ export default function PartContentView({content}: {content: PartContent}) {
                     display:"flex",
                     flexDirection:"column",
                     justifyContent: JUSTIFY_MAP[content.justify],
-                    alignItems: JUSTIFY_MAP[content.align]
+                    alignItems: JUSTIFY_MAP[content.align],
+                    containerType: "size"
                 }}>
                     <img src={content.src} alt="" style={{
                         maxWidth: "100%",
                         maxHeight: "100%",
-                        scale: content.scale
+                        scale: content.scale,
+                        translate: `${content.offset_x}cqw ${content.offset_y}cqh`,
+                        transformOrigin: `${ALIGNS[content.align]} ${["top", "center", "bottom"][content.justify]}`
                     }} />
                 </div>
             ) : null

@@ -33,12 +33,11 @@
 # Current
 ## Week 10
 ### Plans
-1. Lunchbox compiler (Lunchbox -(vice-versa)-> JSON?)
-1. Sharing lunchbox
-2. Accounts (to share lunchboxes)
+3. Accounts (should I?)
 
 ### Actual
-[PENDING]
+1. Lunchbox compiler (Lunchbox -(vice-versa)-> JSON?)
+2. Sharing lunchbox
 
 ### Unimplemented plans
 [PENDING]

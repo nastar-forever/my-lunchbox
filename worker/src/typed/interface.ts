@@ -311,7 +311,25 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "dropdown",
             options: [...JUSTIFY],
             bound: dropdown_bound(JUSTIFY.length)
-        }
+        }, {
+            key: "offset_x",
+            title: "Offset X",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        }, {
+            key: "offset_y",
+            title: "Offset Y",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        },
     ]
 };
 

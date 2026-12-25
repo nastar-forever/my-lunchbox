@@ -28,7 +28,9 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
         align: z.number().int().min(0).max(2), // INDEX TO ALIGNS
         justify: z.number().int().min(0).max(2),
         padding: z.number().min(0).max(5),
-        font: z.number().int().min(0).max(100)
+        font: z.number().int().min(0).max(100),
+        offset_x: z.number().min(-100).max(100).default(0), // percent
+        offset_y: z.number().min(-100).max(100).default(0),
     }),
 
     z.object({
@@ -36,7 +38,9 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
         src: z.string().min(0).max(1000),
         scale: z.number().min(0),
         align: z.number().int().min(0).max(2),
-        justify: z.number().int().min(0).max(2)
+        justify: z.number().int().min(0).max(2),
+        offset_x: z.number().min(-100).max(100).default(0),
+        offset_y: z.number().min(-100).max(100).default(0)
     })
 ])
 

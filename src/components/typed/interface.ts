@@ -281,6 +281,24 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "dropdown",
             options: [...FONTS],
             bound: dropdown_bound(FONTS.length)
+        }, {
+            key: "offset_x",
+            title: "Offset X",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        }, {
+            key: "offset_y",
+            title: "Offset Y",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
         }
     ],
     image: [
@@ -313,6 +331,24 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "dropdown",
             options: [...JUSTIFY],
             bound: dropdown_bound(JUSTIFY.length)
+        }, {
+            key: "offset_x",
+            title: "Offset X",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        }, {
+            key: "offset_y",
+            title: "Offset Y",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
         }
     ]
 };
@@ -331,14 +367,18 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
         align: 0,
         justify: 0,
         font: 0,
-        padding: 2
+        padding: 2,
+        offset_x: 0,
+        offset_y: 0
     },
     image: {
         type: "image",
         src: "",
         scale: 1,
         justify: 1,
-        align: 1
+        align: 1,
+        offset_x: 0,
+        offset_y: 0
     }
 }
 

@@ -50,7 +50,6 @@
     border: inherit;
 
     clip-path: inset(0 round var(--r-tl) var(--r-tr) var(--r-br) var(--r-bl));
-    clip-path: inset(0 round var(--lunchbox-border-radius));
 }
 
 /* .image-wrapper > img {
