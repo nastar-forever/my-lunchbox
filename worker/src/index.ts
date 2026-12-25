@@ -80,8 +80,8 @@ export default {
                     if (String(err).includes("UNIQUE constraint failed")) return resp({}, 409, cors);
                     return resp({}, 500, cors);
                 }
-                return resp({}, 200, cors);
 
+                return resp({}, 200, cors);
             }
 
 
@@ -94,9 +94,8 @@ export default {
         }
 
         if (dest === "check" && request.method === "GET") {
-            const exists = is_lunchbox_exists(env, lbname);
+            const exists = await is_lunchbox_exists(env, lbname);
             const res = resp({exists: exists}, 200, cors);
-            console.log(res);
             return res;
         }
 

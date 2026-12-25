@@ -101,6 +101,11 @@ display: flex;
     border: 1px solid red;
 }
 
+.dialogue .succ {
+    background-color: rgb(201, 255, 201);
+    border: 1px solid green;
+}
+
 .dialogue p {
     margin: 0;
 }

@@ -1,16 +1,19 @@
-import z, { boolean } from "zod";
+import {z} from "zod";
 import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
+
+export const TIMEOUT_MS = 5000;
+
 
 export interface Lunchbox {
     lbdata: string;
     lbname: string
 };
 
-export async function upload_lunchbox(lbname: string, data: StrictMaster, controller?: AbortController): Promise<boolean> {
+export async function upload_lunchbox(lbname: string, data: StrictMaster, signal?: AbortSignal): Promise<boolean> {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
-        signal: controller?.signal,
+        signal: signal,
         body: JSON.stringify(data)
     });
 
@@ -18,6 +21,8 @@ export async function upload_lunchbox(lbname: string, data: StrictMaster, contro
 }
 
 export const ERROR_BAD_LUNCHBOX = 11429;
+export const ERROR_TIMEOUT = 408;
+
 
 export type FetchedLunchbox = {
     success: true;
@@ -27,14 +32,24 @@ export type FetchedLunchbox = {
     code: number;
 };
 
-export async function fetch_lunchbox(lbname: string, controller?: AbortController): Promise<FetchedLunchbox> {
+export async function fetch_lunchbox(lbname: string, signal?: AbortSignal): Promise<FetchedLunchbox> {
     const fail = (code: number) => ({success: false, code} as const);
     const ok = (lbdata: StrictMaster) => ({success: true, lbdata} as const);
-    
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
-        method: "GET",
-        signal: controller?.signal
-    });
+    let res: Response;
+
+    try {
+        res = await fetch(`${import.meta.env.VITE_API_URL}/lunchbox/${lbname}`, {
+            method: "GET",
+            signal: signal
+        });
+
+    } catch (err: any) {
+        if (err instanceof Error && ["AbortError, TimeoutError"].includes(err.name)) {
+            return fail(ERROR_TIMEOUT);
+        }
+
+        throw err;
+    }
 
     const body = await res.json().catch(() => null);
     if (!res.ok || body === null) return fail(res.status);
@@ -57,12 +72,31 @@ export interface AvailabilityCheckRes {
 
 
 export async function check_validity(lbname: string): Promise<AvailabilityCheckRes> {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/check/${lbname}`);
+    let res: Response;
+
+    try {
+        res = await fetch(`${import.meta.env.VITE_API_URL}/check/${lbname}`, {signal: AbortSignal.timeout(TIMEOUT_MS)});
+    } catch (err: any) {
+        if (err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name)) {
+            return {
+                success: false,
+                accepted: false,
+                errmsg: "Request aborted or passed timeout"
+            }
+        }
+
+        return {
+            success: false,
+            accepted: false,
+            errmsg: err instanceof Error ? err.message : null
+        }
+    }
 
     switch (res.status) {
         case 200:
             const body = await res.json().catch(() => null);
             if (body === null || !Schema_CheckRequestResp.validate(body)) {
+                console.log(body);
                 return {
                     success: false,
                     accepted: false,
@@ -72,7 +106,7 @@ export async function check_validity(lbname: string): Promise<AvailabilityCheckR
 
             return {
                 success: true,
-                accepted: body.exists,
+                accepted: !body.exists,
                 errmsg: null
             }
         

@@ -14,10 +14,10 @@ import BranchCompartmentEditControls from "./components/compartment/BranchCompar
 import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
-import type { StrictMaster } from "./components/typed/strictschema";
+import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 import { useParams } from "react-router";
-import { ERROR_BAD_LUNCHBOX, fetch_lunchbox } from "./api";
-import ShareDialogue from "./components/interface/ShareDialogue";
+import { ERROR_BAD_LUNCHBOX, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
+import ShareDialogue, { type DialogueReport } from "./components/interface/ShareDialogue";
 
 const MIN_PART_REM = 4;
 
@@ -75,7 +75,46 @@ const master = create_compartment(
 export default {
     Mainpage () {
         const [master_val, master_set] = useState(master);
-        const [dialogue, set_dialogue] = useState<React.ReactNode>(<ShareDialogue on_success={(_) => {}} />);
+
+        async function on_share(lbname: string): Promise<DialogueReport> {
+            if (!Schema_StrictMaster.validate(master_val)) {
+                return {
+                    success: false,
+                    message: "Somehow, your lunchbox is corrupted and cannot be verified"
+                }
+            }
+
+            let res: boolean;
+
+            try {
+                res = await upload_lunchbox(lbname, master_val);
+            } catch (err) {
+                if (err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name)) {
+                    return {
+                        success: false,
+                        message: "Request timeout or aborted."
+                    };
+                }
+
+                console.error(err);
+
+                return {
+                    success: false,
+                    message: "Encountered unknown error."
+                }
+            }
+
+            const url = `${import.meta.env.BASE_URL}/{lbname}`
+
+            return {
+                success: res,
+                message: res
+                ? `Successfully uploaded your lunchbox! Your lunchbox is now live at ${url}`
+                : "Lunchbox rejected"
+            }
+        }
+
+        const [dialogue, _] = useState<React.ReactNode>(<ShareDialogue on_success={on_share} />);
         // const [master_val, master_set] = useState(mockmaster);
         
         function set_content(id: string, content: PartContent) {
@@ -384,7 +423,7 @@ export default {
             set_lunchbox(null);
             set_error("");
 
-            fetch_lunchbox(encodeURIComponent(name!))
+            fetch_lunchbox(encodeURIComponent(name!), AbortSignal.timeout(TIMEOUT_MS))
             .then((res) => {
                 if (!res.success) {
                     throw new Error(
