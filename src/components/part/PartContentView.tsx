@@ -1,8 +1,13 @@
 import { FONTS, ALIGNS } from "../typed/part";
 import { type PartContent } from "../typed/part";
+import Markdown from "react-markdown";
 
 import "../../index.css";
 import "../css/part.css";
+import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
+import type { CSSProperties } from "react";
+import { TEXT_ALIGNS } from "../typed/interface";
 
 const JUSTIFY_MAP = [
     "flex-start", "center", "flex-end",
@@ -28,16 +33,20 @@ export default function PartContentView({content}: {content: PartContent}) {
                     height: "100%",
                     containerType: "size"
                 }}>
-                    <span style={{
+                    <div className="md" style={{
                         width: "100%",
                         fontSize: content.font_size,
                         fontWeight: content.bold ? "bold" : "normal",
                         fontStyle: content.italic ? "italic" : "normal",
                         fontFamily: FONTS[content.font],
-                        textAlign: ALIGNS[content.align],
+                        textAlign: TEXT_ALIGNS[content.align],
                         translate: `${content.offset_x}cqw calc(var(--lunchbox-depth) / 2 + ${content.offset_y}cqh)`,
-                        overflowWrap: "anywhere"
-                    }}>{content.text}</span>
+                        overflowWrap: "anywhere",
+
+                        "--text-color": content.text_color
+                    } as CSSProperties}>
+                        <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{content.text}</Markdown>
+                    </div>
                 </div>
             )
         

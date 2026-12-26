@@ -34,8 +34,13 @@ export const DecimalInteractor = IntegerInteractor;
 
 export function TextInteractor({ state, setter, className }: InteractorProps) {
     if (state.type !== "text") return null;
-    return <input className={className} type="text" value={state.value}
-        onChange={(e) => setter({ ...state, value: e.target.value })} />;
+    return <textarea
+        style={{maxWidth: "80%"}}
+        className={className}
+        value={state.value}
+        placeholder="Enter text here, markdown supported..."
+        onChange={(e) => setter({ ...state, value: e.target.value })}
+    />;
 }
 
 

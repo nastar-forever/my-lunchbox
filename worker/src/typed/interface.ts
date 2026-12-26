@@ -1,5 +1,5 @@
 import { LOCAL_PROP_KEYS, type CompartmentProperties } from "./properties"; 
-import { type PartContent } from "./part";
+import { TEXT_ALIGNS, type PartContent } from "./part";
 import { clamp } from "./../helpers";
 
 export const ALIGNS = ["left", "center", "right"] as const;
@@ -270,6 +270,11 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "toggle",
             bound: DEFAULT_BOUNDS.toggle
         }, {
+            key: "text_color",
+            title: "Text Color",
+            type: "color",
+            bound: DEFAULT_BOUNDS.color
+        }, {
             key: "italic",
             title: "Italic",
             type: "toggle",
@@ -278,8 +283,8 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             key: "align",
             title: "Alignment",
             type: "dropdown",
-            options: [...ALIGNS],
-            bound: dropdown_bound(ALIGNS.length)
+            options: [...TEXT_ALIGNS],
+            bound: dropdown_bound(TEXT_ALIGNS.length)
         }, {
             key: "justify",
             title: "",
@@ -352,8 +357,9 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
     },
     text: {
         type: "text",
-        text: "Text here",
+        text: "Enter text using the edit menu, markdown supported...",
         font_size: 16,
+        text_color: "#000000ff",
         bold: false,
         italic: false,
         align: 0,

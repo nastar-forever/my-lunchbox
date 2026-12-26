@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Schema_CompartmentOverrides } from "./properties";
 
 export const ALIGNS = ["left", "center", "right"] as const;
+export const TEXT_ALIGNS = [...ALIGNS, "justify"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
 export const FONTS = [
     "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
@@ -24,8 +25,9 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
         text: z.string().min(0).max(1000),
         font_size: z.number().int().min(0).max(100),
         bold: z.boolean(),
+        text_color: z.string().regex(/^#[0-9a-fA-F]{8}$/),
         italic: z.boolean(),
-        align: z.number().int().min(0).max(2), // INDEX TO ALIGNS
+        align: z.number().int().min(0).max(3), // INDEX TO ALIGNS
         justify: z.number().int().min(0).max(2),
         padding: z.number().min(0).max(5),
         font: z.number().int().min(0).max(100),

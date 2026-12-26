@@ -3,6 +3,7 @@ import { type PartContent } from "./part";
 import { clamp } from "../helpers";
 
 export const ALIGNS = ["left", "center", "right"] as const;
+export const TEXT_ALIGNS = [...ALIGNS, "justify"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
 export const FONTS = [
     "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
@@ -268,21 +269,26 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             max: 5,
             step: 0.5
         }, {
+            key: "text_color",
+            title: "Text Color",
+            type: "color",
+            bound: DEFAULT_BOUNDS.color
+        }, {
             key: "bold",
-            title: "Bold",
+            title: "All Bold",
             type: "toggle",
             bound: DEFAULT_BOUNDS.toggle
         }, {
             key: "italic",
-            title: "Italic",
+            title: "All Italic",
             type: "toggle",
             bound: DEFAULT_BOUNDS.toggle
         }, {
             key: "align",
             title: "Alignment",
             type: "dropdown",
-            options: [...ALIGNS],
-            bound: dropdown_bound(ALIGNS.length)
+            options: [...TEXT_ALIGNS],
+            bound: dropdown_bound(TEXT_ALIGNS.length)
         }, {
             key: "justify",
             title: "",
@@ -373,7 +379,7 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
     },
     text: {
         type: "text",
-        text: "Text here",
+        text: "Enter text using the edit menu, markdown supported...",
         font_size: 16,
         bold: false,
         italic: false,
@@ -383,7 +389,9 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
         padding: 2,
         
         offset_x: 0,
-        offset_y: 0
+        offset_y: 0,
+
+        text_color: "#000000ff"
     },
     image: {
         type: "image",

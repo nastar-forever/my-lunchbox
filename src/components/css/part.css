@@ -58,3 +58,33 @@
     overflow: clip;
     border-radius: inherit;
 }
+
+.md {
+    --text-color: black;
+    list-style-position: inside;
+    color: var(--text-color);
+}
+
+.md hr {
+    background-color: var(--text-color);
+    box-shadow: none;
+    color: var(--text-color);
+}
+
+.md table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.md th, .md td {
+    border: 1px solid var(--text-color);
+    padding: 8px 12px;
+}
+
+.md th {
+    background: var(--lunchbox-3rd-color);
+}
+
+.md tbody tr:nth-child(even) {
+    background: var(--lunchbox-color);
+}
