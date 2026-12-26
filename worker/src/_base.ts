@@ -3,4 +3,6 @@ export interface Env {
     GENERAL_LIMITER: RateLimit;
 
     ORIGIN: string;
+    CDN_URL: string;
+    CDN_API_KEY: string;
 }

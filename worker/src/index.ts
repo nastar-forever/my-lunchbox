@@ -2,13 +2,26 @@ import z from "zod";
 import { Env } from "./_base";
 import { blindregist_lunchbox_data, get_lunchbox_data, is_lunchbox_exists, Schema_LunchboxData } from "./typed/db";
 
-export const Schema_CheckRequest = z.object({
+const Schema_CheckRequest = z.object({
     lbname: z.string().min(3).max(20)
 })
 
-export const Schema_UploadRequest = Schema_LunchboxData;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
+const ACCEPTED_IMAGE_FILETYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
 
-export type CheckRequest = z.infer<typeof Schema_CheckRequest>
+
+const Schema_LunchboxUploadRequest = Schema_LunchboxData;
+const Schema_CDNUploadResponse = z.object({
+    id: z.string(),
+    filename: z.string(),
+    size: z.number(),
+    url: z.string(),
+    created_at: z.string()
+});
 
 function get_cors(request: Request, env: Env) {
     console.log(env.ORIGIN);
@@ -70,13 +83,47 @@ export default {
         if (!/^[a-z0-9_]{3,20}$/i.test(lbname)) return resp({}, 400, cors);
         
         
+        if (url.pathname === "/upload/image" && request.method === "POST") {
+            const type = request.headers.get("Content-Type") ?? "";
+
+            if (!ACCEPTED_IMAGE_FILETYPES.includes(type)) return resp({message: "Unsupported file type"}, 415, cors);
+
+            const form = await request.formData();
+            const file = form.get("file");
+
+            if (!file || typeof file === "string") return resp({message: "Missing file"}, 400, cors);
+            if (file.size > MAX_IMAGE_SIZE) return resp({message: "File too large"}, 413, cors);
+
+            const cdn_res = await fetch(env.CDN_URL, {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${env.CDN_API_KEY}`
+                    },
+
+                    body: form
+                }
+            );
+
+            if (!cdn_res.ok) return resp({message: "CDN Error"}, cdn_res.status, cors);
+            const cdn_json = await cdn_res.json().catch(() => null);
+            const cdn_body = Schema_CDNUploadResponse.safeParse(cdn_json);
+
+            if (!cdn_body.success) return resp({message: "CDN Error"}, 500, cors);
+            console.log("YEHAHAHAHA")
+            return resp({
+                success: true,
+                url: cdn_body.data.url
+            }, 200, cors);
+        }
+
+
         if (dest === "lunchbox" && lbname) {
             
             if (request.method === "PUT") {
                 const body = await read_body(request);
 
                 // veritify
-                const parsed = Schema_UploadRequest.safeParse(body);
+                const parsed = Schema_LunchboxUploadRequest.safeParse(body);
                 if (!parsed.success) return resp({}, 400, cors);
                 const data = parsed.data;
 
