@@ -6,7 +6,9 @@ export const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
 export const ACCEPTED_IMAGE_FILETYPES = [
     "image/jpeg",
     "image/png",
-    "image/webp"
+    "image/webp",
+    "image/gif",
+    "image/svg+xml"
 ]
 
 export const ERROR_TOO_BIG = 413;
