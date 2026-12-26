@@ -30,6 +30,9 @@
 .drag-handle {
     position: sticky;
     top: -1rem;
+
+    height: 0.75rem;
+    flex-shrink: 0;
 }
 
 .editmenu-view:not(.color-interactor) {

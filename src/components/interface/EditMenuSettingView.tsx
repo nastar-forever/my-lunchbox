@@ -5,7 +5,7 @@ import "../../index.css";
 import "../css/interface.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { fit_to_screen } from "./helpers";
+import { fit_to_screen, start_drag } from "./helpers";
 import { ACCEPTED_IMAGE_FILETYPES, ERROR_TIMEOUT_ABORTED, ERROR_TOO_BIG, ERROR_UNALLOWED_FILETYPE, TIMEOUT_MS, upload_image } from "../../api";
 
 
@@ -135,7 +135,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
                     flexDirection: "column"
                 } as CSSProperties}
             >
-                <div className="drag-handle"></div>
+                <div className="drag-handle" onPointerDown={start_drag}></div>
 
                 <HexAlphaColorPicker
                     color={state.value}

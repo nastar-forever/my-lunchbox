@@ -5,7 +5,7 @@ import { find_actual_props, find_edge, find_group_edges, type Direction, type Ed
 import type { PartContent, PartSpan } from "../typed/part";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { fit_to_screen } from "../interface/helpers";
+import { fit_to_screen, start_drag } from "../interface/helpers";
 import EditMenuView from "../interface/EditMenuView";
 import { PART_LOCALPROPS_DEFINITION, PART_PROPS_DEFINITION } from "../typed/interface";
 import { PartEditControls } from "../part/PartEditControls";
@@ -139,8 +139,8 @@ export default function BranchCompartmentEditControls(props: Props) {
                 } as CSSProperties}
                 ref={fit_to_screen}
             >
-                <div className="drag-handle"></div>
-                
+                <div className="drag-handle" onPointerDown={start_drag}></div>
+
                 {props.allow_compartment_edit ? <EditMenuView
                     definitions={
                         actual.inherit_master

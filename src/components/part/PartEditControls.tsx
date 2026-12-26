@@ -5,7 +5,7 @@ import { PART_DEFAULT_SETTINGS, PART_SETTINGS_DEFINITION } from "../typed/interf
 import EditMenuView from "../interface/EditMenuView";
 import PartCreator from "../interface/PartCreator";
 import { type PartContent } from "../typed/part";
-import { fit_to_screen } from "../interface/helpers";
+import { fit_to_screen, start_drag } from "../interface/helpers";
 
 import "../../index.css";
 import "../css/part.css";
@@ -73,7 +73,7 @@ export function PartEditControls(props: Props) {
                     } as CSSProperties}
                     ref={fit_to_screen}
                 >
-                    <div className="drag-handle"></div>
+                    <div className="drag-handle" onPointerDown={start_drag}></div>
                     <button onClick={() => set_menu_pos(null)}>Close</button>
 
                     <EditMenuView 

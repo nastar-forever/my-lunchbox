@@ -4,7 +4,7 @@ import "../css/interface.css";
 import type { Compartment } from "../typed/compartment";
 import type { CompartmentOverrides } from "../typed/properties";
 import { createPortal } from "react-dom";
-import { fit_to_screen } from "../interface/helpers";
+import { fit_to_screen, start_drag } from "../interface/helpers";
 import { MASTER_PROPS_DEFINITION } from "../typed/interface";
 import { find_actual_props } from "../typed/finder";
 import EditMenuView from "../interface/EditMenuView";
@@ -44,7 +44,7 @@ export default function MasterEditControls(props: Props) {
                     "--y": menu_pos[1] + "px"
                 } as CSSProperties}
             >
-                <div className="drag-handle"></div>
+                <div className="drag-handle" onPointerDown={start_drag}></div>
                 <EditMenuView
                     definitions={MASTER_PROPS_DEFINITION}
                     values={find_actual_props(props.root, props.root.id)}
