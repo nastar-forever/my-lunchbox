@@ -3,7 +3,7 @@ import { HexAlphaColorPicker } from "react-colorful";
 
 import "../../index.css";
 import "../css/interface.css";
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { fit_to_screen } from "./helpers";
 import { ACCEPTED_IMAGE_FILETYPES, ERROR_TIMEOUT_ABORTED, ERROR_TOO_BIG, ERROR_UNALLOWED_FILETYPE, TIMEOUT_MS, upload_image } from "../../api";
@@ -154,36 +154,52 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
     latest.current = {state, setter};
     if (state.type !== "image") return null;
 
-    const on_change = async (ev: ChangeEvent<HTMLInputElement>) => {
-        const file = ev.target.files?.[0];
-        if (!file) return;
+    const upload = async (file: File) => {
+        set_error("");
+        set_disabled(true);
 
-        const updres = await upload_image(file, AbortSignal.timeout(TIMEOUT_MS));
+        try {
+            const updres = await upload_image(file, AbortSignal.timeout(TIMEOUT_MS));
 
-        if (!updres.success || !updres.url) {
-            switch (updres.errcode) {
-                case ERROR_TOO_BIG:
-                    set_error("File size is too big! Maximum file size is 10 MB");
-                    break;
-                
-                case ERROR_UNALLOWED_FILETYPE:
-                    set_error("Only PNG, JPEG/JPG, and WEBP file allowed");
-                    break;
-                
-                case ERROR_TIMEOUT_ABORTED:
-                    set_error("The server takes too long or the request is aborted");
-                    break;
-                
-                default:
-                    set_error("Unknown/unhandled error received " + updres.errcode);
-                    break;    
+            if (!updres.success || !updres.url) {
+                switch (updres.errcode) {
+                    case ERROR_TOO_BIG:
+                        set_error("File size is too big! Maximum file size is 10 MB");
+                        break;
+                    
+                    case ERROR_UNALLOWED_FILETYPE:
+                        set_error("Only PNG, JPEG/JPG, and WEBP file allowed");
+                        break;
+                    
+                    case ERROR_TIMEOUT_ABORTED:
+                        set_error("The server takes too long or the request is aborted");
+                        break;
+                    
+                    default:
+                        set_error("Unknown/unhandled error received " + updres.errcode);
+                        break;    
+                }
+                return;
             }
-            return;
-        }
 
-        const {state, setter} = latest.current;
-        if (state.type === "image") setter({...state, value: updres.url});
+            const {state, setter} = latest.current;
+            if (state.type === "image") setter({...state, value: updres.url});
+        } catch {
+            set_error("Upload failed");
+        } finally {
+            set_disabled(false);
+        }
     }
+
+
+    const on_paste = (ev: React.ClipboardEvent) => {
+        const file = Array.from(ev.clipboardData.files).find((file) => file.type.startsWith("image/"));
+        if (!file || disabled) return;
+
+        ev.preventDefault();
+        upload(file);
+    }
+
 
     return (
         <div className={["image-interactor", className].join(" ")}>
@@ -193,6 +209,7 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
                 value={state.value}
 
                 disabled={disabled}
+                onPaste={(on_paste)}
                 onChange={(ev) => setter({ ...state, value: ev.target.value })}
             />
 
@@ -208,9 +225,9 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
                     hidden
                     accept={ACCEPTED_IMAGE_FILETYPES.join(",")}
                     onChange={async (ev) => {
-                        set_disabled(true);
-                        await on_change(ev);
-                        set_disabled(false);
+                        const file = ev.target.files?.[0];
+                        ev.target.value = "";
+                        if (file) upload(file);
                     }}
                 />
 
