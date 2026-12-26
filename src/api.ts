@@ -48,7 +48,7 @@ export async function upload_image(file: File, signal?: AbortSignal): Promise<Im
         if (!res.ok) return fail(res.status);
         const body = await res.json().catch(() => null);
         console.log(body);
-        if (body === null || Schema_ImgUpload.validate(body)) return fail(ERROR_BAD_RESPONSE);
+        if (body === null || !Schema_ImgUpload.validate(body)) return fail(ERROR_BAD_RESPONSE);
 
         return body;
 

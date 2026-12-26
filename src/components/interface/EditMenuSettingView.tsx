@@ -149,6 +149,7 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
     const latest = useRef({state, setter});
     const file_input = useRef<HTMLInputElement>(null);
     const [error, set_error] = useState("");
+    const [disabled, set_disabled] = useState(false);
     
     latest.current = {state, setter};
     if (state.type !== "image") return null;
@@ -190,12 +191,14 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
                 className="url"
                 type="text"
                 value={state.value}
+
+                disabled={disabled}
                 onChange={(ev) => setter({ ...state, value: ev.target.value })}
             />
 
             <div>
-                <button onClick={() => file_input.current?.click()}>
-                    Upload image
+                <button disabled={disabled} onClick={() => file_input.current?.click()}>
+                    {disabled ? "Uploading..." : "Upload image"}
                 </button>
 
                 <input
@@ -204,7 +207,11 @@ export function ImageInteractor({state, setter, className}: InteractorProps) {
                     
                     hidden
                     accept={ACCEPTED_IMAGE_FILETYPES.join(",")}
-                    onChange={on_change}
+                    onChange={async (ev) => {
+                        set_disabled(true);
+                        await on_change(ev);
+                        set_disabled(false);
+                    }}
                 />
 
                 {error && <small className="error">{error}</small>}
