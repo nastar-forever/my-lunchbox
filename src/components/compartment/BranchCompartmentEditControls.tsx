@@ -139,6 +139,8 @@ export default function BranchCompartmentEditControls(props: Props) {
                 } as CSSProperties}
                 ref={fit_to_screen}
             >
+                <div className="drag-handle"></div>
+                
                 {props.allow_compartment_edit ? <EditMenuView
                     definitions={
                         actual.inherit_master

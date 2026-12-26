@@ -44,6 +44,7 @@ export default function MasterEditControls(props: Props) {
                     "--y": menu_pos[1] + "px"
                 } as CSSProperties}
             >
+                <div className="drag-handle"></div>
                 <EditMenuView
                     definitions={MASTER_PROPS_DEFINITION}
                     values={find_actual_props(props.root, props.root.id)}

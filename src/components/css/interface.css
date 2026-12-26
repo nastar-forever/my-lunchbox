@@ -27,6 +27,11 @@
     overflow-y: auto;
 }
 
+.drag-handle {
+    position: sticky;
+    top: -1rem;
+}
+
 .editmenu-view:not(.color-interactor) {
     resize: both;
     min-width: 20rem;

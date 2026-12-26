@@ -73,7 +73,9 @@ export function PartEditControls(props: Props) {
                     } as CSSProperties}
                     ref={fit_to_screen}
                 >
+                    <div className="drag-handle"></div>
                     <button onClick={() => set_menu_pos(null)}>Close</button>
+
                     <EditMenuView 
                         definitions={PART_SETTINGS_DEFINITION[content.type]}
                         values={content}

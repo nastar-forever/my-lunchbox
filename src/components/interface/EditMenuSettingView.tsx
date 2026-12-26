@@ -135,6 +135,8 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
                     flexDirection: "column"
                 } as CSSProperties}
             >
+                <div className="drag-handle"></div>
+
                 <HexAlphaColorPicker
                     color={state.value}
                     onChange={(chex) => setter({ ...state, value: chex })}
