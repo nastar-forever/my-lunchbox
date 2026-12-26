@@ -27,13 +27,23 @@
     overflow-y: auto;
 }
 
+
 .drag-handle {
     position: sticky;
     top: -1rem;
 
     height: 0.75rem;
     flex-shrink: 0;
+
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
 }
+
+.drag-handle:active {
+    cursor: grabbing;
+}
+
 
 .editmenu-view:not(.color-interactor) {
     resize: both;

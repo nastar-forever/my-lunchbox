@@ -33,6 +33,9 @@ export function create_grab_profile(event: React.PointerEvent<HTMLElement>): Gra
 
 
 export function start_drag(event: React.PointerEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
 
