@@ -76,22 +76,12 @@ export default {
         if (!success) return resp({}, 429, {...cors, "Retry-After": "60"});
 
 
-        const segments = url.pathname.match(/^\/(lunchbox|check)\/([^\/]+)$/);
-        if (!segments) return resp({}, 404, cors);
-
-        const [, dest, lbname] = segments;
-        if (!/^[a-z0-9_]{3,20}$/i.test(lbname)) return resp({}, 400, cors);
-        
-        
         if (url.pathname === "/upload/image" && request.method === "POST") {
-            const type = request.headers.get("Content-Type") ?? "";
-
-            if (!ACCEPTED_IMAGE_FILETYPES.includes(type)) return resp({message: "Unsupported file type"}, 415, cors);
-
             const form = await request.formData();
             const file = form.get("file");
 
             if (!file || typeof file === "string") return resp({message: "Missing file"}, 400, cors);
+            if (!ACCEPTED_IMAGE_FILETYPES.includes(file.type)) return resp({message: "Unsupported file type"}, 415, cors);
             if (file.size > MAX_IMAGE_SIZE) return resp({message: "File too large"}, 413, cors);
 
             const cdn_res = await fetch(env.CDN_URL, {
@@ -115,6 +105,13 @@ export default {
                 url: cdn_body.data.url
             }, 200, cors);
         }
+
+
+        const segments = url.pathname.match(/^\/(lunchbox|check)\/([^\/]+)$/);
+        if (!segments) return resp({}, 404, cors);
+
+        const [, dest, lbname] = segments;
+        if (!/^[a-z0-9_]{3,20}$/i.test(lbname)) return resp({}, 400, cors);
 
 
         if (dest === "lunchbox" && lbname) {

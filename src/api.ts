@@ -1,7 +1,18 @@
-import {z} from "zod";
+import { z } from "zod";
 import { Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 
 export const TIMEOUT_MS = 5000;
+export const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
+export const ACCEPTED_IMAGE_FILETYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+]
+
+export const ERROR_TOO_BIG = 413;
+export const ERROR_BAD_RESPONSE = 11429;
+export const ERROR_TIMEOUT_ABORTED = 408;
+export const ERROR_UNALLOWED_FILETYPE = 11400;
 
 export const Schema_LunchboxData = z.object({
     master: Schema_StrictMaster,
@@ -9,7 +20,50 @@ export const Schema_LunchboxData = z.object({
     title: z.string().min(3).max(50)
 })
 
+export const Schema_ImgUpload = z.object({
+    success: z.boolean(),
+    url: z.string().max(1000).optional(),
+    errcode: z.number().optional()
+})
+
 export type LunchboxData = z.infer<typeof Schema_LunchboxData>;
+export type ImgUpload = z.infer<typeof Schema_ImgUpload>;
+
+
+export async function upload_image(file: File, signal?: AbortSignal): Promise<ImgUpload> {
+    const fail = (code: number) => ({success: false, errcode: code}) as const;
+    if (!ACCEPTED_IMAGE_FILETYPES.includes(file.type)) return fail(ERROR_UNALLOWED_FILETYPE);
+    if (file.size > MAX_IMAGE_SIZE) return fail(ERROR_TOO_BIG);
+
+    try {
+        const formdata = new FormData();
+        formdata.append("file", file);
+        
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/upload/image`, {
+            method: "POST",
+            body: formdata,
+            signal
+        });
+
+        if (!res.ok) return fail(res.status);
+        const body = await res.json().catch(() => null);
+        console.log(body);
+        if (body === null || Schema_ImgUpload.validate(body)) return fail(ERROR_BAD_RESPONSE);
+
+        return body;
+
+    } catch (err) {
+        if (err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name)) {
+            return {
+                success: false,
+                errcode: ERROR_TIMEOUT_ABORTED
+            }
+        }
+
+        throw err;
+    }
+}
+
 
 export async function upload_lunchbox(
     lbname: string, 
@@ -32,9 +86,6 @@ export async function upload_lunchbox(
     return res.ok;
 }
 
-export const ERROR_BAD_LUNCHBOX = 11429;
-export const ERROR_TIMEOUT = 408;
-
 export type FetchedLunchbox = {
     success: true;
     data: LunchboxData
@@ -56,7 +107,7 @@ export async function fetch_lunchbox(lbname: string, signal?: AbortSignal): Prom
 
     } catch (err: any) {
         if (err instanceof Error && ["AbortError, TimeoutError"].includes(err.name)) {
-            return fail(ERROR_TIMEOUT);
+            return fail(ERROR_TIMEOUT_ABORTED);
         }
 
         throw err;
@@ -66,7 +117,7 @@ export async function fetch_lunchbox(lbname: string, signal?: AbortSignal): Prom
     if (!res.ok || body === null) return fail(res.status);
 
     const parsed = Schema_LunchboxData.safeParse(body);
-    if (!parsed.success) return fail(ERROR_BAD_LUNCHBOX);
+    if (!parsed.success) return fail(ERROR_BAD_RESPONSE);
     return ok(parsed.data);
 }
 

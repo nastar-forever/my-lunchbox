@@ -3,9 +3,10 @@ import { HexAlphaColorPicker } from "react-colorful";
 
 import "../../index.css";
 import "../css/interface.css";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { fit_to_screen } from "./helpers";
+import { ACCEPTED_IMAGE_FILETYPES, ERROR_TIMEOUT_ABORTED, ERROR_TOO_BIG, ERROR_UNALLOWED_FILETYPE, TIMEOUT_MS, upload_image } from "../../api";
 
 
 interface InteractorProps {
@@ -144,6 +145,75 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
     );
 }
 
+export function ImageInteractor({state, setter, className}: InteractorProps) {
+    const latest = useRef({state, setter});
+    const file_input = useRef<HTMLInputElement>(null);
+    const [error, set_error] = useState("");
+    
+    latest.current = {state, setter};
+    if (state.type !== "image") return null;
+
+    const on_change = async (ev: ChangeEvent<HTMLInputElement>) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+
+        const updres = await upload_image(file, AbortSignal.timeout(TIMEOUT_MS));
+
+        if (!updres.success || !updres.url) {
+            switch (updres.errcode) {
+                case ERROR_TOO_BIG:
+                    set_error("File size is too big! Maximum file size is 10 MB");
+                    break;
+                
+                case ERROR_UNALLOWED_FILETYPE:
+                    set_error("Only PNG, JPEG/JPG, and WEBP file allowed");
+                    break;
+                
+                case ERROR_TIMEOUT_ABORTED:
+                    set_error("The server takes too long or the request is aborted");
+                    break;
+                
+                default:
+                    set_error("Unknown/unhandled error received " + updres.errcode);
+                    break;    
+            }
+            return;
+        }
+
+        const {state, setter} = latest.current;
+        if (state.type === "image") setter({...state, value: updres.url});
+    }
+
+    return (
+        <div className={["image-interactor", className].join(" ")}>
+            <input
+                className="url"
+                type="text"
+                value={state.value}
+                onChange={(ev) => setter({ ...state, value: ev.target.value })}
+            />
+
+            <div>
+                <button onClick={() => file_input.current?.click()}>
+                    Upload image
+                </button>
+
+                <input
+                    type="file"
+                    ref={file_input}
+                    
+                    hidden
+                    accept={ACCEPTED_IMAGE_FILETYPES.join(",")}
+                    onChange={on_change}
+                />
+
+                {error && <small className="error">{error}</small>}
+            </div>
+        </div>
+    )
+}
+
+
 export function NullInteractor() {return (<div></div>)} // WIP thingies
 const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
     integer: IntegerInteractor,
@@ -151,7 +221,8 @@ const InteractorMap: Record<keyof EditMenuValues, Interactor> = {
     text: TextInteractor,
     dropdown: DropdownInteractor,
     toggle: ToggleInteractor,
-    color: ColorInteractor
+    color: ColorInteractor,
+    image: ImageInteractor
 }
 
 

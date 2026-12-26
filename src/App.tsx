@@ -16,7 +16,7 @@ import { produce } from "immer";
 import { shift_anchoring } from "./components/part/helpers";
 import { MAX_COLUMN, MAX_ROW, Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 import { useParams } from "react-router";
-import { ERROR_BAD_LUNCHBOX, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
+import { ERROR_BAD_RESPONSE, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
 import ShareDialogue, { type DialogueReport } from "./components/interface/ShareDialogue";
 
 const n_child = (clen = 1) => create_compartment(
@@ -427,7 +427,7 @@ export default {
                 if (!res.success) {
                     throw new Error(
                         res.code === 404 ? "Lunchbox not found"
-                        : res.code === ERROR_BAD_LUNCHBOX
+                        : res.code === ERROR_BAD_RESPONSE
                             ? "Lunchbox corrupted"
                             : "Server error"
                     )

@@ -19,6 +19,7 @@ export interface EditMenuValues {
     dropdown: number;
     toggle: boolean;
     color: string;
+    image: string;
 };
 
 export type EditMenuSettingTypes = keyof EditMenuValues;
@@ -54,12 +55,12 @@ export type EditMenuSettingParameter =
 | {type: "toggle"|"color";}
 | {type: "dropdown"; options: string[]}
 | ({
-    min: number|null;
     max: number|null;
 } & (
-    | {type: "text"}
+    | {type: "text"|"image"}
     | {
         type: "integer"|"decimal";
+        min: number|null;
         step: number
     }
 ))
@@ -99,6 +100,19 @@ function adjust<T>(value: T, message: string): EditMenuSettingBoundResult<T> {
 function reject(message: string): EditMenuSettingBoundResult<never> {
     return { new_value: null, message };
 }
+
+
+function bound_text(
+    value: string,
+    param: EditMenuSettingParameter
+): Result<"image"|"text"> {
+    if (typeof value !== "string") return reject("Not a string");
+    if (param.type !== "image" && param.type !== "text") return reject("Wrong setting type");
+
+    const nueu = value.slice(0, param.max ?? Infinity);
+    return nueu === value ? accept(value) : adjust(nueu, "Clamped");
+}
+
 
 function bound_integer(value: number, param: EditMenuSettingParameter): Result<"integer"> {
     if (!Number.isFinite(value)) return reject("Not a number");
@@ -149,12 +163,13 @@ function bound_color(color: string): Result<"color"> {
 }
 
 export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound<Values[K]> } = {
-    integer: bound_integer,
-    decimal: bound_decimal,
-    text:    accept,
+    integer:  bound_integer,
+    decimal:  bound_decimal,
+    text:     accept,
     dropdown: dropdown_bound(Infinity), // pass options.length for a real upper limit
-    toggle:  accept,
-    color:   bound_color,
+    toggle:   accept,
+    color:    bound_color,
+    image:    bound_text
 };
 
 
@@ -233,7 +248,6 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "text",
 
             bound: DEFAULT_BOUNDS.text,
-            min: 0,
             max: 1000
         }, {
             key: "font_size",
@@ -304,11 +318,10 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
     image: [
         {
             key: "src",
-            title: "Image URL",
-            type: "text",
+            title: "Image",
+            type: "image",
 
             bound: DEFAULT_BOUNDS.text,
-            min: 0,
             max: 1000
         }, {
             key: "scale",
@@ -368,6 +381,7 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
         justify: 0,
         font: 0,
         padding: 2,
+        
         offset_x: 0,
         offset_y: 0
     },
@@ -377,6 +391,7 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
         scale: 1,
         justify: 1,
         align: 1,
+
         offset_x: 0,
         offset_y: 0
     }
