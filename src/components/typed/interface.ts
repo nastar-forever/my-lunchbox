@@ -1,6 +1,6 @@
 import { LOCAL_PROP_KEYS, type CompartmentProperties } from "./properties"; 
 import { type PartContent } from "./part";
-import { clamp } from "../helpers";
+import { clamp } from "../../helpers";
 
 export const ALIGNS = ["left", "center", "right"] as const;
 export const TEXT_ALIGNS = [...ALIGNS, "justify"] as const;

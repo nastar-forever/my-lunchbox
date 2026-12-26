@@ -9,7 +9,7 @@ createRoot(document.getElementById("root")!).render(
         <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Routes>
                 <Route path="/" element={<App.Mainpage />} />
-                <Route path="/lunchbox/:name" element={<App.Viewer />} />
+                <Route path="/see/:name" element={<App.Viewer />} />
             </Routes>
         </BrowserRouter>
     </StrictMode>

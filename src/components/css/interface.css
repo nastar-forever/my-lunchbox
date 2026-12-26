@@ -150,3 +150,13 @@ display: flex;
 .dialogue p {
     margin: 0;
 }
+
+.dialogue-yn {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.dialogue-yn .option {
+    width: 49.5%;
+}

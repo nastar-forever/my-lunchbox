@@ -100,6 +100,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
     return (
         <>
         <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
+
             <input
                 key={state.value}
                 type="text"
@@ -126,7 +127,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
 
         {menu_pos && createPortal(
             <div
-                className={"editmenu-view color-interactor " + (className ?? "")}
+            className={"editmenu-view color-interactor " + (className ?? "")}
                 ref={fit_to_screen}
                 style={{
                     "--x": menu_pos[0] + "px",
@@ -136,6 +137,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
                 } as CSSProperties}
             >
                 <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={() => set_menu_pos(null)}>Close</button>
 
                 <HexAlphaColorPicker
                     color={state.value}

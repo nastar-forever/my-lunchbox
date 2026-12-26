@@ -1,0 +1,59 @@
+import { useState } from "react";
+import "../../index.css";
+import "../css/interface.css";
+import { SAVED_LUNCHBOXES_KEY, type SavedLunchboxes } from "./helpers";
+import { use_local_storage } from "../../helpers";
+import type { StrictMaster } from "../typed/strictschema";
+
+interface Props {
+    on_close: () => void;
+    master: StrictMaster;
+}
+
+export default function SaveDialogue(props: Props) {
+    const [savename, set_savename] = useState("save");
+    const [showconfirm, set_showconfirm] = useState(false);
+    const [succmsg, set_succmsg] = useState<string|null>(null);
+    const [saved, set_saved] = use_local_storage<SavedLunchboxes>(SAVED_LUNCHBOXES_KEY, {});
+
+    function on_sv() {
+        if (savename in saved) {
+            set_showconfirm(true);
+        } else {
+            set_saved({...saved, [savename]: props.master});
+            set_succmsg(`Successfully saved lunchbox "${savename}"!`);
+        }
+    }
+
+    return (
+        <div className="dialogue">
+            <button onClick={props.on_close} className="closebttn">Close</button>
+
+            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                <p>Enter save name</p>
+                <input type="text"
+                    onChange={(ev) => set_savename(ev.target.value)}
+                />
+            </div>
+
+            <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
+
+            <button onClick={on_sv} disabled={showconfirm || succmsg !== null}>Save!</button>
+
+            {showconfirm && (
+                <div className="dialogue">
+                    <p>Save name "{savename}" already exists! Are you sure want to overwrite?</p>
+
+                    <div className="dialogue-yn">
+                        <button className="option" onClick={() => {
+                            set_saved({...saved, [savename]: props.master});
+                            set_showconfirm(false);
+                            set_succmsg(`Successfully overwrote lunchbox "${savename}"!`)
+                        }}>Overwrite!</button>
+                        <button className="option" onClick={() => set_showconfirm(false)}>Cancel!</button>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}

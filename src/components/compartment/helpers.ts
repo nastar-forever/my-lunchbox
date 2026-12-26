@@ -1,5 +1,5 @@
 import { type Edge } from "../typed/finder";
-import { size_of, clamp } from "../helpers";
+import { size_of, clamp } from "../../helpers";
 import type { Node } from "../typed/compartment";
 import { COMPARTMENT_DEFAULT_PROPS } from "../typed/interface";
 

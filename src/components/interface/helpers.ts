@@ -1,4 +1,5 @@
-import { clamp } from "../helpers";
+import { clamp } from "../../helpers";
+import type { StrictMaster } from "../typed/strictschema";
 
 export function fit_to_screen(el: HTMLElement | null) {
     if (!el) return;
@@ -58,3 +59,7 @@ export function start_drag(event: React.PointerEvent<HTMLElement>) {
         handle.removeEventListener("pointermove", update_target);
     }, {once: true});
 }
+
+
+export type SavedLunchboxes = Record<string, StrictMaster>
+export const SAVED_LUNCHBOXES_KEY = "saved_lunchboxes";

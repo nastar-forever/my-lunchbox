@@ -17,7 +17,9 @@ import { shift_anchoring } from "./components/part/helpers";
 import { MAX_COLUMN, MAX_ROW, Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 import { useParams } from "react-router";
 import { ERROR_BAD_RESPONSE, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
-import ShareDialogue, { type DialogueReport } from "./components/interface/ShareDialogue";
+import ShareDialogue, { type ShareDialogueReport } from "./components/interface/ShareDialogue";
+import SaveDialogue from "./components/interface/SaveDialogue";
+import LoadDialogue from "./components/interface/LoadDialogue";
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -75,7 +77,7 @@ export default {
         const [master_val, master_set] = useState(master);
         const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
 
-        async function on_share(lbname: string, title: string, author: string): Promise<DialogueReport> {
+        async function on_share(lbname: string, title: string, author: string): Promise<ShareDialogueReport> {
             let res: boolean;
 
             try {
@@ -398,11 +400,19 @@ export default {
                         />
 
                         <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
-                        <button className="sharebttn" onClick={() => set_active_didx(1)}>Share lunchbox</button>
+                        <div className="actbttn">
+                            <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
+                                <button onClick={() => set_active_didx(2)}>Save Lunchbox</button>
+                                <button onClick={() => set_active_didx(3)}>Load Lunchbox</button>
+                            </div>
+                            <button className="sharebttn" onClick={() => set_active_didx(1)}>Share lunchbox</button>
+                        </div>
 
                         {[
                             null,
-                            <ShareDialogue on_success={on_share} on_close={() => set_active_didx(0)} />
+                            <ShareDialogue on_success={on_share} on_close={() => set_active_didx(0)} />,
+                            <SaveDialogue on_close={() => set_active_didx(0)} master={master_val as StrictMaster} />,
+                            <LoadDialogue on_close={() => set_active_didx(0)} on_set={(master) => master_set(master)} />
                         ][active_didx]}
                     </div>
                 </div>

@@ -3,13 +3,13 @@ import "../../index.css";
 import "../css/interface.css";
 import { check_validity as check_availability } from "../../api";
 
-export interface DialogueReport {
+export interface ShareDialogueReport {
     success: boolean,
     message: React.ReactNode
 }
 
 interface Props {
-    on_success: (lbname: string, title: string, author: string) => Promise<DialogueReport>;
+    on_success: (lbname: string, title: string, author: string) => Promise<ShareDialogueReport>;
     on_close: () => void;
 };
 
