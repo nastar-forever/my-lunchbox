@@ -300,7 +300,7 @@ export default {
             let clienty = graby;
             let frame = 0;
 
-            
+
             const tick = () => {
                 page.style.minHeight = `${page.offsetHeight}px`;
                 
@@ -602,7 +602,7 @@ export default {
                 </div>
             </div>
 
-            <div className="page">
+            <div className="page viewer">
                 <div style={{}} className="lunchbox">
                     <UniversalView
                         node={lunchbox}
