@@ -38,6 +38,11 @@ const master = create_compartment(
     "master"
 )
 
+const BOTTOM_EDGE = 50;
+const BOTTOM_SPEED = 20;
+const TOP_EDGE = 40;
+const TOP_SPEED = 8;
+
 
 // const textcontent = (t: string) => ({ ...PART_DEFAULT_SETTINGS.text, text: t });
 // const parta = create_part(30, 100, textcontent("A"));
@@ -286,22 +291,56 @@ export default {
         
         function on_master_grab(event: PEvent) {
             const px_per_rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const starty = event.clientY;
+            const page = event.currentTarget.closest<HTMLElement>(".page")!;
+            page.style.minHeight = `${page.offsetHeight}px`;
+
+            const graby = event.clientY;
+            const starty = graby + window.scrollY;
             const startrem = master_val.size_h;
+            let clienty = graby;
+            let frame = 0;
+
             
+            const tick = () => {
+                page.style.minHeight = `${page.offsetHeight}px`;
+                
+                const below = clienty - (window.innerHeight - BOTTOM_EDGE);
+                const above = TOP_EDGE - clienty;
+
+                if (below > 0 && clienty > graby) {
+                    window.scrollBy(0, Math.min(below / BOTTOM_EDGE, 1) * BOTTOM_SPEED);
+
+                } else if (above > 0 && clienty < graby) {
+                    window.scrollBy(0, -Math.min(above / TOP_EDGE, 1) * TOP_SPEED)
+                }
+
+                const size_h = Math.max(0, startrem + (clienty + window.scrollY - starty) / px_per_rem);
+                master_set((old) => old.size_h === size_h ? old : {...old, size_h});
+                frame = requestAnimationFrame(tick);
+            };
+
+
             const on_move = (ev: PointerEvent) => {
-                const delta_rem = (ev.clientY - starty) / px_per_rem;
-                master_set({...master_val, size_h: Math.max(0, startrem + delta_rem)})
-            }
+                clienty = ev.clientY; 
+            };
 
             const on_release = () => {
+                cancelAnimationFrame(frame);
+                page.style.minHeight = "";
+
                 window.removeEventListener("pointermove", on_move);
                 window.removeEventListener("pointerup", on_release);
+                window.removeEventListener("pointercancel", on_release);
             };
+
 
             window.addEventListener("pointermove", on_move);
             window.addEventListener("pointerup", on_release);
+            window.addEventListener("pointercancel", on_release);
+
+            frame = requestAnimationFrame(tick);
         }
+
 
         function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
             const dir = edge.parent.direction;
@@ -448,7 +487,7 @@ export default {
 
         return (
             <div>
-                <div className={"page"}>
+                <div className="page editor">
                     <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
                         <div className="master-edit">
                             <MasterEditControls
@@ -473,6 +512,7 @@ export default {
                             on_hover={set_hover}
 
                             on_grab={on_master_grab}
+                            on_size_reset={() => master_set({...master_val, size_h: 50})}
                         />
                         <div className="actbttn">
                             <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>

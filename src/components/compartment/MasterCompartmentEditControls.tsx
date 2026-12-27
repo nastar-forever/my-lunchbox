@@ -11,6 +11,7 @@ interface Props {
     on_hover?: (profile: LineHoverProfile|null) => void;
 
     on_grab?: (event: React.PointerEvent<HTMLButtonElement>) => void;
+    on_size_reset?: () => void;
 }
 
 export default function MasterCompartmentEditControls(props: Props) {
@@ -58,6 +59,9 @@ export default function MasterCompartmentEditControls(props: Props) {
             </div>
         ))}
 
-        <button className="master grab" onPointerDown={props.on_grab}>...</button>
+        <div className="master grab" style={{display: "flex", flexDirection: "row", gap: "1rem"}}>
+            <button onPointerDown={props.on_grab}>...</button>
+            <button onPointerDown={props.on_size_reset}>^</button>
+        </div>
     </div>)
 }
