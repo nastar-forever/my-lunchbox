@@ -140,6 +140,7 @@ export default function BranchCompartmentEditControls(props: Props) {
                 ref={fit_to_screen}
             >
                 <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={() => set_menu_pos(null)}>Close</button>                
 
                 {props.allow_compartment_edit ? <EditMenuView
                     definitions={

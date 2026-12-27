@@ -38,6 +38,8 @@
     touch-action: none;
     user-select: none;
     cursor: grab;
+
+    background-color: #eeeeeeff;
 }
 
 .drag-handle:active {
@@ -110,13 +112,17 @@
 
 .dialogue {
 display: flex;
+    --x: 50%;
+    --y: 50%;
+    left: var(--x);
+    top: var(--y);
+    z-index: 20;
+
     flex-direction: column;
     align-content: center;
     justify-content: center;
 
     position: fixed;
-    left: 50%;
-    top: 50%;
     translate: -50% -50%;
     background-color: var(--background-color);
     border: 1px solid black;
@@ -125,6 +131,21 @@ display: flex;
     padding: 3rem;
 
     gap: 0.5rem;
+}
+
+.dialogue .drag-handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+
+    height: 1.5rem;
+    cursor: grab;
+    touch-action: none;
+}
+
+.dialogue .drag-handle:active {
+    cursor: grabbing;
 }
 
 .dialogue .closebttn {

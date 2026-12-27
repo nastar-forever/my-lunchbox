@@ -18,7 +18,7 @@ export interface GrabProfile {
 }
 
 export function create_grab_profile(event: React.PointerEvent<HTMLElement>): GrabProfile|null {
-    const el = event.currentTarget.closest<HTMLElement>(".editmenu-view, .part-creator");
+    const el = event.currentTarget.closest<HTMLElement>(".editmenu-view, .part-creator, .dialogue");
     if (!el) return null;
 
     const rect = el.getBoundingClientRect();

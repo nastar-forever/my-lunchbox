@@ -1,9 +1,10 @@
 import { useState } from "react";
 import "../../index.css";
 import "../css/interface.css";
-import { SAVED_LUNCHBOXES_KEY, type SavedLunchboxes } from "./helpers";
+import { SAVED_LUNCHBOXES_KEY, start_drag, type SavedLunchboxes } from "./helpers";
 import { use_local_storage } from "../../helpers";
 import type { StrictMaster } from "../typed/strictschema";
+import { createPortal } from "react-dom";
 
 interface Props {
     on_close: () => void;
@@ -16,6 +17,8 @@ export default function SaveDialogue(props: Props) {
     const [succmsg, set_succmsg] = useState<string|null>(null);
     const [saved, set_saved] = use_local_storage<SavedLunchboxes>(SAVED_LUNCHBOXES_KEY, {});
 
+    const disabled = showconfirm || succmsg !== null;
+    
     function on_sv() {
         if (savename in saved) {
             set_showconfirm(true);
@@ -25,23 +28,26 @@ export default function SaveDialogue(props: Props) {
         }
     }
 
-    return (
+    return createPortal((
         <div className="dialogue">
+            <div className="drag-handle" onPointerDown={start_drag}></div>
             <button onClick={props.on_close} className="closebttn">Close</button>
 
             <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
                 <p>Enter save name</p>
                 <input type="text"
+                    disabled={disabled}
                     onChange={(ev) => set_savename(ev.target.value)}
                 />
             </div>
 
             <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
 
-            <button onClick={on_sv} disabled={showconfirm || succmsg !== null}>Save!</button>
+            <button onClick={on_sv} disabled={disabled}>Save!</button>
 
-            {showconfirm && (
+            {showconfirm && createPortal((
                 <div className="dialogue">
+                    <div className="drag-handle" onPointerDown={start_drag}></div>
                     <p>Save name "{savename}" already exists! Are you sure want to overwrite?</p>
 
                     <div className="dialogue-yn">
@@ -53,7 +59,7 @@ export default function SaveDialogue(props: Props) {
                         <button className="option" onClick={() => set_showconfirm(false)}>Cancel!</button>
                     </div>
                 </div>
-            )}
+            ), document.body)}
         </div>
-    )
+    ), document.body);
 }

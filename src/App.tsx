@@ -112,7 +112,7 @@ export default {
                 }
             }
 
-            const url = `${import.meta.env.BASE_URL}lunchbox/${lbname}`
+            const url = `${import.meta.env.BASE_URL}see/${lbname}`
 
             return {
                 success: res,
@@ -412,7 +412,10 @@ export default {
                             null,
                             <ShareDialogue on_success={on_share} on_close={() => set_active_didx(0)} />,
                             <SaveDialogue on_close={() => set_active_didx(0)} master={master_val as StrictMaster} />,
-                            <LoadDialogue on_close={() => set_active_didx(0)} on_set={(master) => master_set(master)} />
+                            <LoadDialogue on_close={() => set_active_didx(0)} on_set={(master) => {
+                                master_set(master);
+                                set_anchoring(find_anchoring(master))
+                            }} />
                         ][active_didx]}
                     </div>
                 </div>

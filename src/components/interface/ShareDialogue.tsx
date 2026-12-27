@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import "../../index.css";
 import "../css/interface.css";
 import { check_validity as check_availability } from "../../api";
+import { createPortal } from "react-dom";
+import { start_drag } from "./helpers";
 
 export interface ShareDialogueReport {
     success: boolean,
@@ -63,8 +65,9 @@ export default function ShareDialogue(props: Props) {
         set_disabled(rep.success);
     }
 
-    return (
+    return createPortal((
         <div className="dialogue">
+            <div className="drag-handle" onPointerDown={start_drag}></div>
             <button onClick={props.on_close} className="closebttn">Close</button>
 
             <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
@@ -100,5 +103,5 @@ export default function ShareDialogue(props: Props) {
 
             <button onClick={on_share} disabled={disabled}>Share!</button>
         </div>
-    )
+    ), document.body)
 }

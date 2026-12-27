@@ -45,6 +45,8 @@ export default function MasterEditControls(props: Props) {
                 } as CSSProperties}
             >
                 <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={() => set_menu_pos(null)}>Close</button>
+
                 <EditMenuView
                     definitions={MASTER_PROPS_DEFINITION}
                     values={find_actual_props(props.root, props.root.id)}
