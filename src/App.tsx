@@ -15,7 +15,7 @@ import { align_span, delete_line, resize_tracks } from "./components/typed/manip
 import { produce } from "immer";
 import { find_highlights, shift_anchoring, type LineHoverProfile } from "./components/part/helpers";
 import { MAX_COLUMN, MAX_ROW, Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
-import { useParams } from "react-router";
+import { useParams, Link, useLocation } from "react-router";
 import { ERROR_BAD_RESPONSE, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
 import ShareDialogue, { type ShareDialogueReport } from "./components/interface/ShareDialogue";
 import SaveDialogue from "./components/interface/SaveDialogue";
@@ -73,8 +73,35 @@ const master = create_compartment(
 
 
 export default {
-    Mainpage () {
-        const [master_val, master_set] = useState(master);
+    LandingPage () {
+        return (
+            <div className="page">
+                <div className="apptitle">
+                    <div style={{fontWeight: "normal"}}>Oh, Hello there!</div>
+                    <div style={{fontSize: "4rem", fontWeight: "normal"}}>
+                        Want to create your {" "}
+                        <span style={{fontSize: "5rem", fontFamily:"'Sour Gummy', 'sans-serif'"} as CSSProperties}>Lunchbox?</span>
+                    </div>
+
+                    <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
+                        <p>
+                            A 'blog'-making website inspired by lunchboxes and a literal 'bento box'.
+                        </p>
+                        <div>
+                            It's still heavily WIP. But hey, you can try!
+                        </div>
+
+                        <Link id="try-lunchbox" to="/editor">Create your own lunchbox! &gt;</Link>
+                    </div>
+                </div>
+            </div>
+        )
+    },
+
+    Editor () {
+        const passed = Schema_StrictMaster.safeParse(useLocation().state);
+
+        const [master_val, master_set] = useState(passed.data ?? master);
         const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
         const [hover, set_hover] = useState<LineHoverProfile|null>(null);
         
@@ -401,26 +428,7 @@ export default {
 
         return (
             <div>
-                <div className="page">
-                    <div className="apptitle">
-                        <div style={{fontWeight: "normal"}}>Oh, Hello there!</div>
-                        <div style={{fontSize: "4rem", fontWeight: "normal"}}>
-                            Want to create your {" "}
-                            <span style={{fontSize: "5rem", fontFamily:"'Sour Gummy', 'sans-serif'"} as CSSProperties}>Lunchbox?</span>
-                        </div>
-
-                        <div style={{fontWeight: "normal", display: "flex", flexDirection: "column", alignItems: "center"}}>
-                            <p>
-                                A 'blog'-making website inspired by lunchboxes and a literal 'bento box'.
-                            </p>
-                            <div>
-                                It's still heavily WIP. But hey, you can <a href="#try-lunchbox">try</a>.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className={"page"} id="try-lunchbox">
+                <div className={"page"}>
                     <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
                         <div className="master-edit">
                             <MasterEditControls
@@ -525,7 +533,13 @@ export default {
             <div id="tauthor" style={{translate: "0 -50%", display: "flex", flexDirection: "column", gap: "0.5rem", alignSelf: "center", alignItems: "center"}}>
                 <div style={{textAlign: "center", fontSize: "5rem", fontWeight: "bold", fontFamily: "'Sour Gummy', 'sans-serif'"}}>{title}</div>
                 <div style={{fontSize: "2rem", fontWeight: "lighter", color: "gray"}}>by {author}</div>
+
+                <div style={{display: "flex", flexDirection: "row", gap: "2rem", alignSelf: "center", marginTop: "3rem"}}>
+                    <Link to="/editor" state={lunchbox}>Remix this lunchbox</Link>
+                    <Link to="/editor">Create your own lunchbox</Link>
+                </div>
             </div>
+
             <div className="page">
                 <div style={{}} className="lunchbox">
                     <UniversalView

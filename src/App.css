@@ -1,3 +1,25 @@
+#try-lunchbox {
+    background-color: #497296;
+    color: white;
+    text-decoration: none;
+    font-size: 2rem;
+
+    margin: 2rem;
+    padding: 1rem;
+    border-radius: 1rem;
+
+    border: 1px solid var(--lunchbox-color);
+}
+
+#try-lunchbox:hover {
+    background-color: var(--lunchbox-color);
+    border: 1px solid #497296;
+}
+
+#try-lunchbox:active {
+    transform: scale(1.01);
+}
+
 .lunchbox {
     position: absolute;
     left: 50%;
