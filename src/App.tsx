@@ -13,7 +13,7 @@ import MasterCompartmentEditControls from "./components/compartment/MasterCompar
 import BranchCompartmentEditControls from "./components/compartment/BranchCompartmentEditControls";
 import { align_span, delete_line, resize_tracks } from "./components/typed/manipulators";
 import { produce } from "immer";
-import { shift_anchoring } from "./components/part/helpers";
+import { find_highlights, shift_anchoring, type LineHoverProfile } from "./components/part/helpers";
 import { MAX_COLUMN, MAX_ROW, Schema_StrictMaster, type StrictMaster } from "./components/typed/strictschema";
 import { useParams } from "react-router";
 import { ERROR_BAD_RESPONSE, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from "./api";
@@ -76,7 +76,8 @@ export default {
     Mainpage () {
         const [master_val, master_set] = useState(master);
         const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
-
+        const [hover, set_hover] = useState<LineHoverProfile|null>(null);
+        
         async function on_share(lbname: string, title: string, author: string): Promise<ShareDialogueReport> {
             let res: boolean;
 
@@ -139,6 +140,8 @@ export default {
         }
 
         const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
+        const highlights = find_highlights(master_val, anchoring, hover);
+
         const spans = Object.fromEntries(
             Object.entries(anchoring).map(
                 ([id, val]) => [id, find_span(master_val, val)]
@@ -368,6 +371,8 @@ export default {
         function LunchboxExtraComponents(node: Node) {
             return (
             <>
+            {highlights[node.id] && <div className={"highlight " + highlights[node.id]}></div>}
+
             <BranchCompartmentEditControls
                 root={master_val} node={node} spans={anchoring} on_merge={on_merge} on_unmerge={on_unmerge}
                 on_grab={(event, edge, forward) => on_grab(event, edge, node as Compartment, forward)}
@@ -418,12 +423,18 @@ export default {
                             extra_components={LunchboxExtraComponents}
                         />
 
-                        <MasterCompartmentEditControls root={master_val} can_create={can_create} on_create={on_create} on_delete={on_delete} />
+                        <MasterCompartmentEditControls
+                            root={master_val}
+                            can_create={can_create}
+                            on_create={on_create}
+                            on_delete={on_delete}
+                            on_hover={set_hover}
+                        />
                         <div className="actbttn">
                             <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
                                 <button onClick={() => set_active_didx(2)}>Save Lunchbox</button>
                                 <button onClick={() => set_active_didx(3)}>Load Lunchbox</button>
-                            </div>
+                        </div>
                             <button className="sharebttn" onClick={() => set_active_didx(1)}>Share lunchbox</button>
                         </div>
 

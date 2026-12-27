@@ -59,6 +59,21 @@
     border-radius: inherit;
 }
 
+
+.highlight {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.hl-delete { background: rgb(230 70 70 / 45%); }
+.hl-top    { box-shadow: inset 0 0.3rem #3cbf6a; }
+.hl-bottom { box-shadow: inset 0 -0.3rem #3cbf6a; }
+.hl-left   { box-shadow: inset 0.3rem 0 #3cbf6a; }
+.hl-right  { box-shadow: inset -0.3rem 0 #3cbf6a; }
+
+
 .md {
     --text-color: black;
     list-style-position: inside;
