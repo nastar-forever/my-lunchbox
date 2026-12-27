@@ -50,7 +50,7 @@ export const Schema_StrictMaster = Schema_StrictCompartment.extend({
     type: z.literal("master"),
     direction: z.literal("column"),
     size_w: z.number().min(70).max(70), // currently unmodifiable
-    size_h: z.number().min(50).max(50),
+    size_h: z.number().min(0),
     classes: z.array(z.string()).max(0),
     vars: z.strictObject({}),
     children: z.array(Schema_StrictRow).min(1).max(MAX_ROW)

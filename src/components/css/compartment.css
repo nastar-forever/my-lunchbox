@@ -113,6 +113,13 @@
     gap: 0.1rem;
 }
 
+.master.grab {
+    position: absolute;  
+    left: 50%;
+    bottom: -2rem;
+    translate: -50% -50%;
+}
+
 .master.column.control {
     top: var(--start);
     height: var(--size);

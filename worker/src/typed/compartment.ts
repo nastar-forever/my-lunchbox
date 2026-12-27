@@ -57,7 +57,7 @@ export const Schema_Master = Schema_Compartment.extend({
     type: z.literal("master"),
     direction: z.literal("column"),
     size_w: z.number().min(70).max(70),
-    size_h: z.number().min(50).max(50),
+    size_h: z.number().min(0),
     classes: z.array(z.string()).max(0),
     vars: z.strictObject({}),
     children: z.array(Schema_Row).min(1).max(MAX_ROW),

@@ -283,6 +283,26 @@ export default {
 
 
         type PEvent = React.PointerEvent<HTMLButtonElement>;
+        
+        function on_master_grab(event: PEvent) {
+            const px_per_rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const starty = event.clientY;
+            const startrem = master_val.size_h;
+            
+            const on_move = (ev: PointerEvent) => {
+                const delta_rem = (ev.clientY - starty) / px_per_rem;
+                master_set({...master_val, size_h: Math.max(0, startrem + delta_rem)})
+            }
+
+            const on_release = () => {
+                window.removeEventListener("pointermove", on_move);
+                window.removeEventListener("pointerup", on_release);
+            };
+
+            window.addEventListener("pointermove", on_move);
+            window.addEventListener("pointerup", on_release);
+        }
+
         function on_grab(event: PEvent, edge: Edge, owner: Compartment, forward: boolean) {
             const dir = edge.parent.direction;
             const get_axis = (ev: PointerEvent) => {
@@ -451,6 +471,8 @@ export default {
                             on_create={on_create}
                             on_delete={on_delete}
                             on_hover={set_hover}
+
+                            on_grab={on_master_grab}
                         />
                         <div className="actbttn">
                             <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>

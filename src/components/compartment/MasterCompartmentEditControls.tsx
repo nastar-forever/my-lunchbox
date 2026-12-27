@@ -9,6 +9,8 @@ interface Props {
     on_delete?: (idx: number, dir: Direction) => void;
     can_create?: (dir: Direction) => boolean;
     on_hover?: (profile: LineHoverProfile|null) => void;
+
+    on_grab?: (event: React.PointerEvent<HTMLButtonElement>) => void;
 }
 
 export default function MasterCompartmentEditControls(props: Props) {
@@ -55,5 +57,7 @@ export default function MasterCompartmentEditControls(props: Props) {
                 <button {...cue("add", "column", idx, true)} className="add right" disabled={!col_able} onClick={() => props.on_create?.(idx, "column", true)}>+</button>
             </div>
         ))}
+
+        <button className="master grab" onPointerDown={props.on_grab}>...</button>
     </div>)
 }
