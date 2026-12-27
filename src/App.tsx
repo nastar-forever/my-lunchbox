@@ -78,6 +78,16 @@ export default {
         const [active_didx, set_active_didx] = useState(0); // dialogue index. 0 = means nothing;
         const [hover, set_hover] = useState<LineHoverProfile|null>(null);
         
+        const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
+        const highlights = find_highlights(master_val, anchoring, hover);
+
+        const spans = Object.fromEntries(
+            Object.entries(anchoring).map(
+                ([id, val]) => [id, find_span(master_val, val)]
+            )
+        );
+
+
         async function on_share(lbname: string, title: string, author: string): Promise<ShareDialogueReport> {
             let res: boolean;
 
@@ -139,14 +149,17 @@ export default {
             }));
         }
 
-        const [anchoring, set_anchoring] = useState(() => find_anchoring(master_val));
-        const highlights = find_highlights(master_val, anchoring, hover);
+        function copy_props_ov(from_id: string, to_id: string) {
+            master_set((old) => produce(old, (draft) => {
+                const from = find_node(draft, from_id);
+                const to = find_node(draft, to_id);
 
-        const spans = Object.fromEntries(
-            Object.entries(anchoring).map(
-                ([id, val]) => [id, find_span(master_val, val)]
-            )
-        );
+
+                if (!from || !to) return;
+                to.properties = {...from.properties};
+            }))
+        }
+
 
         function can_create(dir: Direction) {
             return dir === "row"
@@ -381,6 +394,7 @@ export default {
 
                 allow_compartment_edit={true}
                 on_override={(override) => apply_props_ov(node.id, override)}
+                on_copy={(from) => copy_props_ov(from, node.id)}
             />
             </>)
         }

@@ -22,28 +22,35 @@
    3. Slider
 3. More stylized interface
 
-> [!NOTE]
-> Unimplemented plans are replanned into week 11
-
 ### Extras
 1. Grid-like layout migration
 2. Compartment merging
 3. Compartment side-sharping
 
+> [!NOTE]
+> Unimplemented plans are replanned into week 11
+
 # Current
 ## Week 10
 ### Plans
-3. Accounts (should I?)
+[EMPTY]
 
 ### Actual
 1. Lunchbox compiler (Lunchbox -(vice-versa)-> JSON?)
 2. Sharing lunchbox
 
 ### Unimplemented plans
-[PENDING]
+1. Accounts (should I?)
 
 ### Extras
-[PENDING]
+1. Image upload
+2. Sharing author and title
+3. Resizable and draggable windows
+4. Justify alignment
+5. Markdown support
+6. Saving and loading lunchboxes
+7. Delete/add visual cue
+8. Added copy settings from other compartment
 
 # Futures
 > [!NOTE]
