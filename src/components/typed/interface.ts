@@ -1,7 +1,9 @@
 import { LOCAL_PROP_KEYS, type CompartmentProperties } from "./properties"; 
 import { type PartContent } from "./part";
+import { clamp } from "../../helpers";
 
 export const ALIGNS = ["left", "center", "right"] as const;
+export const TEXT_ALIGNS = [...ALIGNS, "justify"] as const;
 export const JUSTIFY = ["top", "middle", "bottom"] as const;
 export const FONTS = [
     "Nunito", "Fredoka", "Comic Neue", "Rubik", "Quicksand", "Baloo 2", "Grandstander", "Sour Gummy",
@@ -18,6 +20,7 @@ export interface EditMenuValues {
     dropdown: number;
     toggle: boolean;
     color: string;
+    image: string;
 };
 
 export type EditMenuSettingTypes = keyof EditMenuValues;
@@ -26,7 +29,7 @@ export interface EditMenuSettingBoundResult<T> {
     message: string;
 }
 
-export type EditMenuSettingBound<T> = (original: T) => EditMenuSettingBoundResult<T>;
+export type EditMenuSettingBound<T> = (original: T, param: EditMenuSettingParameter) => EditMenuSettingBoundResult<T>;
 export type EditMenuSetting = {
     [K in EditMenuSettingTypes]: {
         type: K;
@@ -49,6 +52,19 @@ export interface EditMenu {
 };
 
 export type EditableContentType = Exclude<PartContent["type"], "reference">;
+export type EditMenuSettingParameter =
+| {type: "toggle"|"color";}
+| {type: "dropdown"; options: string[]}
+| ({
+    max: number|null;
+} & (
+    | {type: "text"|"image"}
+    | {
+        type: "integer"|"decimal";
+        min: number|null;
+        step: number
+    }
+))
 
 type ContentOf<K> = Extract<PartContent, {type: K}>;
 type Keys<C> = Exclude<keyof C, "type">;
@@ -57,15 +73,8 @@ type SettingsDef<C> = {
     [P in Keys<C>]: {
         key: P;
         title: string;
-        type: EditMenuSettingTypes;
         bound: EditMenuSettingBound<C[P]>;
-    } & (
-        | {type: Exclude<EditMenuSettingTypes, "dropbox">}
-        | {
-            type: "dropdown";
-            options: string[]
-        }
-    )
+    } & EditMenuSettingParameter
 }[Keys<C>];
 
 export type AnyDef = {
@@ -74,7 +83,7 @@ export type AnyDef = {
     type: EditMenuSettingTypes;
     options?: string[];
     bound: EditMenuSettingBound<any>;
-};
+} & EditMenuSettingParameter;
 
 
 //// DEFAULT BOUNDS
@@ -94,15 +103,40 @@ function reject(message: string): EditMenuSettingBoundResult<never> {
 }
 
 
-function bound_integer(value: number): Result<"integer"> {
-    if (!Number.isFinite(value)) return reject("Not a number");
-    if (!Number.isInteger(value)) return adjust(Math.round(value), "Rounded to an integer");
-    return accept(value);
+function bound_text(
+    value: string,
+    param: EditMenuSettingParameter
+): Result<"image"|"text"> {
+    if (typeof value !== "string") return reject("Not a string");
+    if (param.type !== "image" && param.type !== "text") return reject("Wrong setting type");
+
+    const nueu = value.slice(0, param.max ?? Infinity);
+    return nueu === value ? accept(value) : adjust(nueu, "Clamped");
 }
 
-function bound_decimal(value: number): Result<"decimal"> {
+
+function bound_integer(value: number, param: EditMenuSettingParameter): Result<"integer"> {
     if (!Number.isFinite(value)) return reject("Not a number");
-    return accept(value);
+    if (param.type !== "integer") return reject("Wrong setting type");
+
+    const neue = clamp(
+        Math.round(value),
+        param.min ?? -Infinity,
+        param.max ?? Infinity
+    );
+    return neue === value ? accept(value) : adjust(neue, "Rounded or clamped");;
+}
+
+function bound_decimal(value: number, param: EditMenuSettingParameter): Result<"decimal"> {
+    if (!Number.isFinite(value)) return reject("Not a number");
+    if (param.type !== "decimal") return reject("Wrong setting type");
+
+    const neue = clamp(
+        value,
+        param.min ?? -Infinity,
+        param.max ?? Infinity
+    );
+    return neue === value ? accept(value) : adjust(neue, "Clamped");
 }
 
 export function dropdown_bound(option_count: number): EditMenuSettingBound<number> {
@@ -130,12 +164,13 @@ function bound_color(color: string): Result<"color"> {
 }
 
 export const DEFAULT_BOUNDS: { [K in EditMenuSettingTypes]: EditMenuSettingBound<Values[K]> } = {
-    integer: bound_integer,
-    decimal: bound_decimal,
-    text:    accept,
+    integer:  bound_integer,
+    decimal:  bound_decimal,
+    text:     accept,
     dropdown: dropdown_bound(Infinity), // pass options.length for a real upper limit
-    toggle:  accept,
-    color:   bound_color,
+    toggle:   accept,
+    color:    bound_color,
+    image:    bound_text
 };
 
 
@@ -149,17 +184,29 @@ export const COMPARTMENT_PROPS_DEFINITION: SettingsDef<CompartmentProperties>[] 
         key: "depth",
         title: "Depth",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 10,
+        step: 0.25
     }, {
         key: "gap",
         title: "Wall Thickness",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 3,
+        step: 0.25
     }, {
         key: "rounding",
         title: "Rounding",
         type: "decimal",
-        bound: DEFAULT_BOUNDS.decimal
+
+        bound: DEFAULT_BOUNDS.decimal,
+        min: 0,
+        max: 15,
+        step: 0.5
     }, {
         key: "wall_color",
         title: "Wall Color",
@@ -200,33 +247,48 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             key: "text",
             title: "Text",
             type: "text",
-            bound: DEFAULT_BOUNDS.text
+
+            bound: DEFAULT_BOUNDS.text,
+            max: 1000
         }, {
             key: "font_size",
             title: "Font size",
             type: "integer",
-            bound: DEFAULT_BOUNDS.integer
+
+            bound: DEFAULT_BOUNDS.integer,
+            min: 0,
+            max: 100,
+            step: 1
         }, {
             key: "padding",
             title: "Padding (rem)",
             type: "decimal",
-            bound: DEFAULT_BOUNDS.decimal
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: 0,
+            max: 5,
+            step: 0.5
+        }, {
+            key: "text_color",
+            title: "Text Color",
+            type: "color",
+            bound: DEFAULT_BOUNDS.color
         }, {
             key: "bold",
-            title: "Bold",
+            title: "All Bold",
             type: "toggle",
             bound: DEFAULT_BOUNDS.toggle
         }, {
             key: "italic",
-            title: "Italic",
+            title: "All Italic",
             type: "toggle",
             bound: DEFAULT_BOUNDS.toggle
         }, {
             key: "align",
             title: "Alignment",
             type: "dropdown",
-            options: [...ALIGNS],
-            bound: dropdown_bound(ALIGNS.length)
+            options: [...TEXT_ALIGNS],
+            bound: dropdown_bound(TEXT_ALIGNS.length)
         }, {
             key: "justify",
             title: "",
@@ -239,19 +301,43 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "dropdown",
             options: [...FONTS],
             bound: dropdown_bound(FONTS.length)
+        }, {
+            key: "offset_x",
+            title: "Offset X",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        }, {
+            key: "offset_y",
+            title: "Offset Y",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
         }
     ],
     image: [
         {
             key: "src",
-            title: "Image URL",
-            type: "text",
-            bound: DEFAULT_BOUNDS.text
+            title: "Image",
+            type: "image",
+
+            bound: DEFAULT_BOUNDS.text,
+            max: 1000
         }, {
             key: "scale",
             title: "Scale",
             type: "decimal",
-            bound: DEFAULT_BOUNDS.decimal
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: 0,
+            max: 1000,
+            step: 0.1
         }, {
             key: "align",
             title: "Alignment",
@@ -264,6 +350,24 @@ export const PART_SETTINGS_DEFINITION: {[K in EditableContentType]: SettingsDef<
             type: "dropdown",
             options: [...JUSTIFY],
             bound: dropdown_bound(JUSTIFY.length)
+        }, {
+            key: "offset_x",
+            title: "Offset X",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
+        }, {
+            key: "offset_y",
+            title: "Offset Y",
+            type: "decimal",
+
+            bound: DEFAULT_BOUNDS.decimal,
+            min: -100,
+            max: 100,
+            step: 1
         }
     ]
 };
@@ -275,21 +379,29 @@ export const PART_DEFAULT_SETTINGS: {[K in EditableContentType]: ContentOf<K>} =
     },
     text: {
         type: "text",
-        text: "Text here",
+        text: "Enter text using the edit menu, markdown supported...",
         font_size: 16,
         bold: false,
         italic: false,
         align: 0,
         justify: 0,
         font: 0,
-        padding: 2
+        padding: 2,
+        
+        offset_x: 0,
+        offset_y: 0,
+
+        text_color: "#000000ff"
     },
     image: {
         type: "image",
         src: "",
         scale: 1,
         justify: 1,
-        align: 1
+        align: 1,
+
+        offset_x: 0,
+        offset_y: 0
     }
 }
 

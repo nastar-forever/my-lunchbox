@@ -1,6 +1,6 @@
 import { produce } from "immer";
 import { overrides_to_vars } from "../compartment/helpers";
-import { type Node } from "../typed/compartment";
+import { type Compartment, type Node } from "../typed/compartment";
 import type { Direction } from "../typed/finder";
 import type { PartSpan } from "../typed/part";
 
@@ -47,3 +47,52 @@ export function shift_anchoring(
 
 export const C_COMPARTMENT = ["compartment"]; // c = classes
 export const C_PART = ["part"]
+
+
+export interface LineHoverProfile {
+    action: "add" | "delete";
+    dir: Direction;
+    idx: number;
+    forward: boolean;
+}
+
+export function find_highlights(
+    root: Compartment,
+    anchoring: Record<string, PartSpan>,
+    profile: LineHoverProfile|null
+): Record<string, string> {
+    const result: Record<string, string> = {};
+    if (!profile) return result;
+
+    (root.children as Compartment[]).forEach((row, yidx) => {
+        row.children.forEach((part, xidx) => {
+            if (part.type !== "part" || part.content.type === "reference") return;
+
+            const span = anchoring[part.id] ?? {
+                x_addr: xidx,
+                y_addr: yidx,
+                x_cols: 1,
+                y_rows: 1
+            } satisfies PartSpan;
+
+            const start = profile.dir === "row" ? span.y_addr : span.x_addr;
+            const size = profile.dir === "row" ? span.y_rows : span.x_cols;
+            const end = start + size - 1;
+
+            if (profile.idx < start || profile.idx > end) return;
+
+            if (profile.action === "delete") {
+                if (size === 1) result[part.id] = "hl-delete";
+
+            } else if (profile.idx === (profile.forward ? end : start)) {
+                const side = profile.dir === "row"
+                ? (profile.forward ? "bottom" : "top")
+                : (profile.forward ? "right" : "left");
+
+                result[part.id] = "hl-" + side;
+            };
+        });
+    });
+
+    return result;
+}

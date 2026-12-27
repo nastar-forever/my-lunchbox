@@ -1,0 +1,29 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "my-lunchbox",
+    "main": "./src/index.ts",
+    "compatibility_date": "2026-12-21",
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "my-lunchbox",
+            "database_id": "1dd1973e-d9e7-4bd0-9d82-2ebc53d71fc9",
+            "migrations_dir": "./migrations"
+        }
+    ],
+
+    "ratelimits": [
+        {
+            "name": "GENERAL_LIMITER",
+            "namespace_id": "1001",
+            "simple": {
+                "limit": 30,
+                "period": 60
+            }
+        }
+    ],
+
+    "vars": {
+        "ORIGIN": "https://nastar-forever.github.io"
+    }
+}

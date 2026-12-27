@@ -105,7 +105,7 @@ export function delete_line(
         } else if (idx < span[s_addr]) {
             new_anchors[id] = {
                 ...span,
-                [s_size]: span[s_size] - 1
+                [s_addr]: span[s_addr] - 1
             };
 
             continue
@@ -190,7 +190,7 @@ export function resize_pair(
 }
 
 
-function pos_before(row: Compartment, col: number) {
+export function pos_before(row: Compartment, col: number) {
     return row.children.slice(0, col).reduce((acc, part) => acc + part.size_w, 0);
 }
 

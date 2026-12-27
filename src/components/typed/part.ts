@@ -22,22 +22,27 @@ export const Schema_PartContent = z.discriminatedUnion("type", [
 
     z.object({
         type: z.literal("text"),
-        text: z.string(),
-        font_size: z.number(),
+        text: z.string().min(0).max(1000),
+        font_size: z.number().int().min(0).max(100),
         bold: z.boolean(),
+        text_color: z.string().regex(/^#[0-9a-fA-F]{8}$/),
         italic: z.boolean(),
-        align: z.number().int(), // INDEX TO ALIGNS
-        justify: z.number().int(),
-        padding: z.number(),
-        font: z.number().int()
+        align: z.number().int().min(0).max(3), // INDEX TO ALIGNS
+        justify: z.number().int().min(0).max(2),
+        padding: z.number().min(0).max(5),
+        font: z.number().int().min(0).max(100),
+        offset_x: z.number().min(-100).max(100).default(0), // percent
+        offset_y: z.number().min(-100).max(100).default(0)
     }),
 
     z.object({
         type: z.literal("image"),
-        src: z.string(),
-        scale: z.number(),
-        align: z.number().int(),
-        justify: z.number().int()
+        src: z.string().min(0).max(1000),
+        scale: z.number().min(0),
+        align: z.number().int().min(0).max(2),
+        justify: z.number().int().min(0).max(2),
+        offset_x: z.number().min(-100).max(100).default(0),
+        offset_y: z.number().min(-100).max(100).default(0)
     })
 ])
 

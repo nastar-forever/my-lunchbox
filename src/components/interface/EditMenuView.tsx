@@ -19,12 +19,13 @@ export default function EditMenuView({className, definitions, values, on_change}
                 <EditMenuSettingView 
                     key={def.key}
                     row={{...def, value: values[def.key]} as EditMenuSetting}
+                    parameter={def}
 
                     on_value={(raw) => {
-                        const {new_value} = def.bound(raw);
+                        const {new_value} = def.bound(raw, def);
                         if (new_value !== null) on_change(def.key, new_value);
                     }}
-                />
+                />    
             ))
         }</div>
     )

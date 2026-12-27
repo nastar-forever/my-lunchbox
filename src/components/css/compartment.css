@@ -18,9 +18,10 @@
     box-shadow:
         0 var(--lunchbox-depth) 0 var(--lunchbox-3rd-color),
         0 1.75rem 2rem var(--lunchbox-2nd-shadow);
+    overflow: clip;
 }
 
-.compartment.master::after {
+.compawrap:has(> .compartment.master)::after {
     content: "";
     position: absolute;
     bottom: -1.5rem;
@@ -33,6 +34,15 @@
     box-shadow: 0 0.25rem #aab8c4;
 }
 
+.compawrap:has(> .compartment.master) {
+    position: relative;
+}
+
+.compartment.master > .compawrap {
+    overflow: clip;
+    border-radius: 0;
+}
+
 .image-wrapper {
     position: absolute;
     inset: 0;
@@ -40,7 +50,6 @@
     border: inherit;
 
     clip-path: inset(0 round var(--r-tl) var(--r-tr) var(--r-br) var(--r-bl));
-    clip-path: inset(0 round var(--lunchbox-border-radius));
 }
 
 /* .image-wrapper > img {
@@ -102,6 +111,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.1rem;
+}
+
+.master.grab {
+    position: absolute;  
+    left: 50%;
+    bottom: -2rem;
+    translate: -50% -50%;
 }
 
 .master.column.control {

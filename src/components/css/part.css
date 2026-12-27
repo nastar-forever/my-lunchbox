@@ -50,3 +50,69 @@
     width: var(--size-x);
     height: var(--size-y);
 }
+
+
+.part-body {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    border-radius: inherit;
+}
+
+
+body.picking, body.picking * { cursor: copy !important; }
+body.picking .branch.controlswrap { display: none !important; }
+.part.pick-hover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 0.25rem green;
+    pointer-events: none;
+}
+
+
+
+.highlight {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.hl-delete { background: rgb(255 0 0 / 45%); }
+.hl-top    { box-shadow: inset 0 0.3rem green; }
+.hl-bottom { box-shadow: inset 0 -0.3rem green; }
+.hl-left   { box-shadow: inset 0.3rem 0 green; }
+.hl-right  { box-shadow: inset -0.3rem 0 green; }
+
+
+.md {
+    --text-color: black;
+    list-style-position: inside;
+    color: var(--text-color);
+}
+
+.md hr {
+    background-color: var(--text-color);
+    box-shadow: none;
+    color: var(--text-color);
+}
+
+.md table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.md th, .md td {
+    border: 1px solid var(--text-color);
+    padding: 8px 12px;
+}
+
+.md th {
+    background: var(--lunchbox-3rd-color);
+}
+
+.md tbody tr:nth-child(even) {
+    background: var(--lunchbox-color);
+}

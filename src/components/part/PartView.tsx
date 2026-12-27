@@ -21,18 +21,23 @@ export default function PartView({ span, node, className, extra_components}: Pro
 
     const body = (
         <>
-            <PartContentView content={node.content} />
+            <div className="part-body">
+                <PartContentView content={node.content} />
+            </div>
             {extra_components?.(node)}
         </>
     )
 
     if (node.content.type === "reference") classes.push("hidden");
     if (node.content.type === "reference" || !span) return (
-        <div {...extract_props(
-            node,
-            [...classes],
-            size_vars(node)
-        )}>
+        <div
+            {...extract_props(
+                node,
+                [...classes],
+                size_vars(node)
+            )}
+            data-pick-id={node.id}
+        >
             {!span ? body : null}
         </div>
     );
@@ -51,6 +56,7 @@ export default function PartView({ span, node, className, extra_components}: Pro
                 span as CSSProperties
             )}
                 data-id={undefined}
+                data-pick-id={node.id}
             >
                 {body}
             </div>

@@ -5,7 +5,7 @@ import { find_actual_props, find_edge, find_group_edges, type Direction, type Ed
 import type { PartContent, PartSpan } from "../typed/part";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { fit_to_screen } from "../interface/helpers";
+import { fit_to_screen, start_drag } from "../interface/helpers";
 import EditMenuView from "../interface/EditMenuView";
 import { PART_LOCALPROPS_DEFINITION, PART_PROPS_DEFINITION } from "../typed/interface";
 import { PartEditControls } from "../part/PartEditControls";
@@ -34,7 +34,8 @@ interface Props {
     on_override?: (override: CompartmentOverrides) => void;
     on_change?: (id: string, content: PartContent) => void;
     on_content_delete?: (id: string, content: PartContent) => void;
-
+    on_copy?: (from_id: string) => void;
+        
     allow_compartment_edit?: boolean;
 };
 
@@ -76,8 +77,11 @@ export default function BranchCompartmentEditControls(props: Props) {
     }
 
     const dirmark = "<>^v";
+    const [is_picking, set_is_picking] = useState(false);
     const actual = find_actual_props(props.root, props.node.id);
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
+
+
     useEffect(() => {
         if (!menu_pos) return;
 
@@ -90,6 +94,64 @@ export default function BranchCompartmentEditControls(props: Props) {
         return () => document.removeEventListener("pointerdown", on_pointer_down);
     }, [menu_pos])
 
+    useEffect(() => {
+        if (!is_picking) return;
+        let hovered: HTMLElement|null = null;
+
+        const get_part_at = (ev: Event) => (
+            (ev.target as Element).closest<HTMLElement>(".part[data-pick-id]")
+        )
+
+        const is_in_menu = (ev: Event) => (
+            !!(ev.target as Element).closest(".editmenu-view")
+        )
+
+        const block = (ev: Event) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+        }
+
+        const on_move = (ev: PointerEvent) => {
+            hovered?.classList.remove("pick-hover");
+            hovered = get_part_at(ev);
+            hovered?.classList.add("pick-hover");
+        }
+
+        const on_down = (ev: PointerEvent) => {
+            if (!is_in_menu(ev)) block(ev);
+        }
+
+        const on_click = (ev: MouseEvent) => {
+            if (is_in_menu(ev)) return;
+            block(ev);
+
+            const pickid = get_part_at(ev)?.dataset.pickId;
+            if (pickid) props.on_copy?.(pickid);
+            set_is_picking(false);
+        }
+
+        const on_key = (ev: KeyboardEvent) => {
+            if (ev.key === "Escape") set_is_picking(false);
+        }
+
+        window.addEventListener("pointermove", on_move, true);
+        window.addEventListener("pointerdown", on_down, true);
+        window.addEventListener("click", on_click, true);
+        window.addEventListener("keydown", on_key, true);
+        document.body.classList.add("picking");
+
+        return () => {
+            window.removeEventListener("pointermove", on_move, true);
+            window.removeEventListener("pointerdown", on_down, true);
+            window.removeEventListener("click", on_click, true);
+            window.removeEventListener("keydown", on_key, true);
+
+            document.body.classList.remove("picking");
+            hovered?.classList.remove("pick-hover");
+        };
+    }, [is_picking])
+
+    
     return (
         <>
         <div className="branch controlswrap">
@@ -139,6 +201,17 @@ export default function BranchCompartmentEditControls(props: Props) {
                 } as CSSProperties}
                 ref={fit_to_screen}
             >
+                <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={() => {
+                    set_menu_pos(null);
+                    set_is_picking(false);
+                }}>Close</button>
+
+                <button
+                    disabled={is_picking}
+                    onClick={() => set_is_picking(true)}
+                >{is_picking ? "Pick a compartment..." : "Copy settings from..."}</button>
+
                 {props.allow_compartment_edit ? <EditMenuView
                     definitions={
                         actual.inherit_master
