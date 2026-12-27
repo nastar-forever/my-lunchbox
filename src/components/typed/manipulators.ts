@@ -105,7 +105,7 @@ export function delete_line(
         } else if (idx < span[s_addr]) {
             new_anchors[id] = {
                 ...span,
-                [s_size]: span[s_size] - 1
+                [s_addr]: span[s_addr] - 1
             };
 
             continue

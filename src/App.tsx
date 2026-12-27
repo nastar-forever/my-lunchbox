@@ -176,7 +176,16 @@ export default {
                 if (dir === "column") {
                     (draft.children as Compartment[]).forEach((row) => insert(row, create_editable_part));
                 } else {
-                    insert(draft, () => n_child(collen));
+                    const template = draft.children[idx] as Compartment;
+                    
+                    insert(draft, () => {
+                        const row = n_child(collen);
+
+                        row.children.forEach((part, i) => {
+                            part.size_w = template.children[i].size_w;
+                        });
+                        return row;
+                    })
                 }
 
 
@@ -204,7 +213,17 @@ export default {
 
         function on_delete(idx: number, dir: Direction) {
             const [new_master, new_anchors] = delete_line(master_val, anchoring, dir, idx);
-            master_set(new_master);
+            let result = new_master;
+
+            for (const span of Object.values(new_anchors)) {
+                const others = Object.values(new_anchors).filter((s) => s !== span);
+                const aligned = align_span(result, others, span, span.y_addr);
+
+                if (!aligned) return;
+                result = aligned;
+            }
+
+            master_set(result);
             set_anchoring(new_anchors);
         }
 
