@@ -72,8 +72,8 @@ export function find_highlights(
                 x_addr: xidx,
                 y_addr: yidx,
                 x_cols: 1,
-                y_cols: 1
-            };
+                y_rows: 1
+            } satisfies PartSpan;
 
             const start = profile.dir === "row" ? span.y_addr : span.x_addr;
             const size = profile.dir === "row" ? span.y_rows : span.x_cols;
@@ -83,7 +83,7 @@ export function find_highlights(
 
             if (profile.action === "delete") {
                 if (size === 1) result[part.id] = "hl-delete";
-                
+
             } else if (profile.idx === (profile.forward ? end : start)) {
                 const side = profile.dir === "row"
                 ? (profile.forward ? "bottom" : "top")

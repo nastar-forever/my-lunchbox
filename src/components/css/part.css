@@ -67,11 +67,11 @@
     pointer-events: none;
 }
 
-.hl-delete { background: rgb(230 70 70 / 45%); }
-.hl-top    { box-shadow: inset 0 0.3rem #3cbf6a; }
-.hl-bottom { box-shadow: inset 0 -0.3rem #3cbf6a; }
-.hl-left   { box-shadow: inset 0.3rem 0 #3cbf6a; }
-.hl-right  { box-shadow: inset -0.3rem 0 #3cbf6a; }
+.hl-delete { background: rgb(255 0 0 / 45%); }
+.hl-top    { box-shadow: inset 0 0.3rem green; }
+.hl-bottom { box-shadow: inset 0 -0.3rem green; }
+.hl-left   { box-shadow: inset 0.3rem 0 green; }
+.hl-right  { box-shadow: inset -0.3rem 0 green; }
 
 
 .md {
