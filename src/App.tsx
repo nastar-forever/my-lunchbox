@@ -155,12 +155,12 @@ export default {
                 }
             }
 
-            const url = `${import.meta.env.BASE_URL}see/${lbname}`
+            const url = `${window.location.origin}${import.meta.env.BASE_URL}see/${lbname}`
 
             return {
                 success: res,
                 message: res
-                ? `Successfully uploaded your lunchbox! Your lunchbox is now live at ${url}`
+                ? <p>Successfully uploaded your lunchbox! Your lunchbox is now live at <a href={url}>{url}</a></p>
                 : "Lunchbox rejected"
             }
         }
