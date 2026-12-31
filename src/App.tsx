@@ -20,6 +20,7 @@ import { ERROR_BAD_RESPONSE, fetch_lunchbox, TIMEOUT_MS, upload_lunchbox } from 
 import ShareDialogue, { type ShareDialogueReport } from "./components/interface/ShareDialogue";
 import SaveDialogue from "./components/interface/SaveDialogue";
 import LoadDialogue from "./components/interface/LoadDialogue";
+import { use_fit_scale } from "./helpers";
 
 const n_child = (clen = 1) => create_compartment(
     100, 100,
@@ -538,6 +539,7 @@ export default {
     },
 
     Viewer () {
+        const scale = use_fit_scale(74); // 70 + breathing room
         const {name} = useParams<{name: string}>();
         const [lunchbox, set_lunchbox] = useState<StrictMaster|null>(null);
         const [author, set_author] = useState<string|null>(null);
@@ -602,8 +604,8 @@ export default {
                 </div>
             </div>
 
-            <div className="page viewer">
-                <div style={{}} className="lunchbox">
+            <div className="page" style={{alignItems: "center"}}>
+                <div style={{zoom: scale, width: "max-content"}}>
                     <UniversalView
                         node={lunchbox}
                     />

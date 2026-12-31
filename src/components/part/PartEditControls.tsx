@@ -21,13 +21,15 @@ interface Props {
 
 export function PartEditControls(props: Props) {
     const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+    const [pinned, set_pinned] = useState(false);
     const content = props.content;
+
     if (content.type === "reference") return null;
 
     const is_empty = content.type === "empty";
 
     useEffect(() => {
-        if (!menu_pos) return;
+        if (!menu_pos || pinned) return;
 
         function on_pointer_down(e: PointerEvent) {
             const inside = (e.target as Element).closest(".editmenu-view, .part-creator");
@@ -36,7 +38,7 @@ export function PartEditControls(props: Props) {
 
         document.addEventListener("pointerdown", on_pointer_down);
         return () => document.removeEventListener("pointerdown", on_pointer_down);
-    }, [menu_pos]);
+    }, [menu_pos, pinned]);
 
     return (
         <div className={"editpart " + props.className}>
@@ -73,8 +75,11 @@ export function PartEditControls(props: Props) {
                     } as CSSProperties}
                     ref={fit_to_screen}
                 >
-                    <div className="drag-handle" onPointerDown={start_drag}></div>
-                    <button onClick={() => set_menu_pos(null)}>Close</button>
+                    <div className="top-handle">
+                        <div className="drag-handle" onPointerDown={start_drag}>Part</div>
+                        <button onClick={() => set_pinned(!pinned)}>{pinned ? "Pinned" : "Pin"}</button>
+                        <button onClick={() => {set_menu_pos(null); set_pinned(false)}}>Close</button>
+                    </div>
 
                     <EditMenuView 
                         definitions={PART_SETTINGS_DEFINITION[content.type]}

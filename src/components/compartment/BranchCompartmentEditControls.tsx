@@ -76,14 +76,16 @@ export default function BranchCompartmentEditControls(props: Props) {
         bottom: is_able("column", true, edges["bottom"])
     }
 
-    const dirmark = "<>^v";
+    const [pinned, set_pinned] = useState(false);
     const [is_picking, set_is_picking] = useState(false);
-    const actual = find_actual_props(props.root, props.node.id);
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
+
+    const dirmark = "<>^v";
+    const actual = find_actual_props(props.root, props.node.id);
 
 
     useEffect(() => {
-        if (!menu_pos) return;
+        if (!menu_pos || pinned) return;
 
         function on_pointer_down(e: PointerEvent) {
             const inside = (e.target as Element).closest(".editmenu-view");
@@ -92,7 +94,7 @@ export default function BranchCompartmentEditControls(props: Props) {
 
         document.addEventListener("pointerdown", on_pointer_down);
         return () => document.removeEventListener("pointerdown", on_pointer_down);
-    }, [menu_pos])
+    }, [menu_pos, pinned])
 
     useEffect(() => {
         if (!is_picking) return;
@@ -201,16 +203,23 @@ export default function BranchCompartmentEditControls(props: Props) {
                 } as CSSProperties}
                 ref={fit_to_screen}
             >
-                <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={() => {
-                    set_menu_pos(null);
-                    set_is_picking(false);
-                }}>Close</button>
+                <div className="top-handle">
+                    <div className="drag-handle" onPointerDown={start_drag}>Compartment</div>
+                    
+                    <button
+                        disabled={is_picking}
+                        onClick={() => set_is_picking(true)}
+                    >{is_picking ? "Pick a compartment..." : "Copy from..."}</button>
+                    
+                    <button onClick={() => set_pinned(!pinned)}>{pinned ? "Pinned" : "Pin"}</button>
 
-                <button
-                    disabled={is_picking}
-                    onClick={() => set_is_picking(true)}
-                >{is_picking ? "Pick a compartment..." : "Copy settings from..."}</button>
+                    <button onClick={() => {
+                        set_menu_pos(null);
+                        set_is_picking(false);
+                        set_pinned(false);
+                    }}>Close</button>
+                </div>
+
 
                 {props.allow_compartment_edit ? <EditMenuView
                     definitions={

@@ -67,41 +67,45 @@ export default function ShareDialogue(props: Props) {
 
     return createPortal((
         <div className="dialogue">
-            <div className="drag-handle" onPointerDown={start_drag}></div>
-            <button onClick={props.on_close} className="closebttn">Close</button>
-
-            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
-                <p>Enter Lunchbox name</p>
-                <input type="text"
-                    onChange={(ev) => set_name(ev.target.value)}
-                />
+            <div className="top-handle">
+                <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={props.on_close} className="closebttn">Close</button>
             </div>
 
-            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
-                <p>Enter Lunchbox title</p>
-                <input type="text"
-                    defaultValue={"Untitled Lunchbox"}
-                    onChange={(ev) => set_title(ev.target.value)}
-                />
-            </div>
+            <div className="dialogue-content">
+                <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                    <p>Enter Lunchbox name</p>
+                    <input type="text"
+                        onChange={(ev) => set_name(ev.target.value)}
+                    />
+                </div>
 
-            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
-                <p>Enter your name</p>
-                <input type="text"
-                    defaultValue={"anonymous"}
-                    onChange={(ev) => set_author(ev.target.value)}
-                />
-            </div>
+                <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                    <p>Enter Lunchbox title</p>
+                    <input type="text"
+                        defaultValue={"Untitled Lunchbox"}
+                        onChange={(ev) => set_title(ev.target.value)}
+                    />
+                </div>
 
-            <div className="stat err" hidden={errmsg === null}>
-                <p>{errmsg}</p>
-            </div>
+                <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                    <p>Enter your name</p>
+                    <input type="text"
+                        defaultValue={"anonymous"}
+                        onChange={(ev) => set_author(ev.target.value)}
+                    />
+                </div>
 
-            <div className="stat succ" hidden={succmsg === null}>
-                <p>{succmsg}</p>
-            </div>
+                <div className="stat err" hidden={errmsg === null}>
+                    <p>{errmsg}</p>
+                </div>
 
-            <button onClick={on_share} disabled={disabled}>Share!</button>
+                <div className="stat succ" hidden={succmsg === null}>
+                    <p>{succmsg}</p>
+                </div>
+
+                <button onClick={on_share} disabled={disabled}>Share!</button>
+            </div>
         </div>
     ), document.body)
 }

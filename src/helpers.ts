@@ -34,3 +34,22 @@ export function use_local_storage<T>(key: string, init_val: T) {
 
     return [value, set_value] as const;
 }
+
+export function use_fit_scale(width_rem: number) {
+    const get = () => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return Math.min(1, document.documentElement.clientWidth / (width_rem * rem));
+    }
+
+    const [scale, set_scale] = useState(get);
+
+    useEffect(() => {
+        const update = () => set_scale(get());
+        update();
+
+        window.addEventListener("resize", update);
+        return () => window.removeEventListener("resize", update);
+    }, [width_rem])
+
+    return scale
+}

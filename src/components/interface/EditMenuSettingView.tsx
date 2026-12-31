@@ -46,8 +46,16 @@ export function TextInteractor({ state, setter, className }: InteractorProps) {
 
 export function ToggleInteractor({ state, setter, className }: InteractorProps) {
     if (state.type !== "toggle") return null;
-    return <input className={className} type="checkbox" checked={state.value}
-        onChange={(e) => setter({ ...state, value: e.target.checked })} />;
+    return <input
+        style={{
+            width: "fit-content",
+            alignSelf: "flex-end"
+        }}
+        className={className}
+        type="checkbox"
+        checked={state.value}
+        onChange={(e) => setter({ ...state, value: e.target.checked })}
+    />;
 }
 
 
@@ -99,12 +107,12 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
 
     return (
         <>
-        <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
+        <div className={[className, "color-interactor"].join(" ")}>
 
             <input
                 key={state.value}
                 type="text"
-                style={{maxWidth: "7rem"}}
+                className="field-color-interactor"
                 defaultValue={state.value}
                 
                 onBlur={(ev) => {
@@ -127,7 +135,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
 
         {menu_pos && createPortal(
             <div
-            className={"editmenu-view color-interactor " + (className ?? "")}
+            className={"editmenu-view color-interactor"}
                 ref={fit_to_screen}
                 style={{
                     "--x": menu_pos[0] + "px",

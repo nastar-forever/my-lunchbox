@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function SaveDialogue(props: Props) {
-    const [savename, set_savename] = useState("save");
+    const [savename, set_savename] = useState("");
     const [showconfirm, set_showconfirm] = useState(false);
     const [succmsg, set_succmsg] = useState<string|null>(null);
     const [saved, set_saved] = use_local_storage<SavedLunchboxes>(SAVED_LUNCHBOXES_KEY, {});
@@ -20,6 +20,8 @@ export default function SaveDialogue(props: Props) {
     const disabled = showconfirm || succmsg !== null;
     
     function on_sv() {
+        if (!savename.length) return;
+
         if (savename in saved) {
             set_showconfirm(true);
         } else {
@@ -30,33 +32,43 @@ export default function SaveDialogue(props: Props) {
 
     return createPortal((
         <div className="dialogue">
-            <div className="drag-handle" onPointerDown={start_drag}></div>
-            <button onClick={props.on_close} className="closebttn">Close</button>
-
-            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
-                <p>Enter save name</p>
-                <input type="text"
-                    disabled={disabled}
-                    onChange={(ev) => set_savename(ev.target.value)}
-                />
+            <div className="top-handle">
+                <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={props.on_close} className="closebttn">Close</button>
             </div>
 
-            <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
+            <div className="dialogue-content">
+                <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                    <p>Enter save name</p>
+                    <input type="text"
+                        disabled={disabled}
+                        onChange={(ev) => set_savename(ev.target.value)}
+                    />
+                </div>
 
-            <button onClick={on_sv} disabled={disabled}>Save!</button>
+                <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
+
+                <button onClick={on_sv} disabled={disabled || !savename.length}>Save!</button>
+            </div>
 
             {showconfirm && createPortal((
                 <div className="dialogue">
-                    <div className="drag-handle" onPointerDown={start_drag}></div>
-                    <p>Save name "{savename}" already exists! Are you sure want to overwrite?</p>
+                    <div className="top-handle">
+                        <div className="drag-handle" onPointerDown={start_drag}></div>
+                        <button onClick={() => set_showconfirm(false)}>Close</button>
+                    </div>
 
-                    <div className="dialogue-yn">
-                        <button className="option" onClick={() => {
-                            set_saved({...saved, [savename]: props.master});
-                            set_showconfirm(false);
-                            set_succmsg(`Successfully overwrote lunchbox "${savename}"!`)
-                        }}>Overwrite!</button>
-                        <button className="option" onClick={() => set_showconfirm(false)}>Cancel!</button>
+                    <div className="dialogue-content">
+                        <p>Save name "{savename}" already exists! Are you sure want to overwrite?</p>
+
+                        <div className="dialogue-yn">
+                            <button className="option" onClick={() => {
+                                set_saved({...saved, [savename]: props.master});
+                                set_showconfirm(false);
+                                set_succmsg(`Successfully overwrote lunchbox "${savename}"!`)
+                            }}>Overwrite!</button>
+                            <button className="option" onClick={() => set_showconfirm(false)}>Cancel!</button>
+                        </div>
                     </div>
                 </div>
             ), document.body)}

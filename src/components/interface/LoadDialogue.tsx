@@ -54,57 +54,74 @@ export default function LoadDialogue(props: Props) {
 
     return createPortal((
         <div className="dialogue">
-            <div className="drag-handle" onPointerDown={start_drag}></div>
-            <button onClick={props.on_close} className="closebttn">Close</button>
+            <div className="top-handle">
+                <div className="drag-handle" onPointerDown={start_drag}></div>
+                <button onClick={props.on_close} className="closebttn">Close</button>
+            </div>
 
-            <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
-                <p>{names.length ? "Select a save" : "No saved lunchboxes yet!"}</p>
+            <div className="dialogue-content">
+                <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
+                    <p>{names.length ? "Select a save" : "No saved lunchboxes yet!"}</p>
 
-                <select
-                    value={savename}
-                    disabled={disabled || !savename}
-                    onChange={(ev) => {
-                        set_picked(ev.target.value);
-                        set_errmsg(null);
-                    }}
-                >
-                    {names.map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
+                    <select
+                        value={savename}
+                        disabled={disabled || !savename}
+                        onChange={(ev) => {
+                            set_picked(ev.target.value);
+                            set_errmsg(null);
+                        }}
+                    >
+                        {names.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
 
+                </div>
+
+                <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
+                <small className="stat err" hidden={errmsg === null}>{errmsg}</small>
+                
                 <button
                     onClick={() => set_name_cfdel(savename)}
                     disabled={disabled || !savename}
                 >Delete</button>
+
+                <button
+                    onClick={() => set_show_cfload(true)}
+                    disabled={disabled || !savename}
+                >Load!</button>
             </div>
-
-            <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
-            <small className="stat err" hidden={errmsg === null}>{errmsg}</small>
-
-            <button
-                onClick={() => set_show_cfload(true)}
-                disabled={disabled || !savename}
-            >Load!</button>
 
             {show_cfload && createPortal((
                 <div className="dialogue">
-                    <div className="drag-handle" onPointerDown={start_drag}></div>
-                    <p>Are you sure want to load "{savename}"? It'll overwrite the current lunchbox.</p>
+                    <div className="top-handle">
+                        <div className="drag-handle" onPointerDown={start_drag}></div>
+                        <button onClick={() => set_show_cfload(false)}>Close</button>
+                    </div>
 
-                    <div className="dialogue-yn">
-                        <button className="option" onClick={load}>Load!</button>
-                        <button className="option" onClick={() => set_show_cfload(false)}>Cancel!</button>
+                    <div className="dialogue-content">
+                        <p>Are you sure want to load "{savename}"? It'll overwrite the current lunchbox.</p>
+
+                        <div className="dialogue-yn">
+                            <button className="option" onClick={load}>Load!</button>
+                            <button className="option" onClick={() => set_show_cfload(false)}>Cancel!</button>
+                        </div>
                     </div>
                 </div>
             ), document.body)}
 
             {name_cfdel && createPortal((
                 <div className="dialogue">
-                    <div className="drag-handle" onPointerDown={start_drag}></div>
-                    <p>Are you sure want to delete "{name_cfdel}?" This action cannot be undone.</p>
+                    <div className="top-handle">
+                        <div className="drag-handle" onPointerDown={start_drag}></div>
+                        <button onClick={() => set_name_cfdel(null)}>Close</button>
+                    </div>
 
-                    <div className="dialogue-yn">
-                        <button className="option" onClick={remove}>Delete!</button>
-                        <button className="option" onClick={() => set_name_cfdel(null)}>Cancel</button>
+                    <div className="dialogue-content">
+                        <p>Are you sure want to delete "{name_cfdel}?" This action cannot be undone.</p>
+
+                        <div className="dialogue-yn">
+                            <button className="option" onClick={remove}>Delete!</button>
+                            <button className="option" onClick={() => set_name_cfdel(null)}>Cancel</button>
+                        </div>
                     </div>
                 </div>
             ), document.body)}

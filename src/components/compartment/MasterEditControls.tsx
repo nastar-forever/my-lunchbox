@@ -17,9 +17,10 @@ interface Props {
 
 export default function MasterEditControls(props: Props) {
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
+    const [pinned, set_pinned] = useState(false);
 
     useEffect(() => {
-        if (!menu_pos) return;
+        if (!menu_pos || pinned) return;
 
         const on_pointer_down = (ev: PointerEvent) => {
             if (!(ev.target as Element).closest(".editmenu-view")) set_menu_pos(null);
@@ -27,7 +28,7 @@ export default function MasterEditControls(props: Props) {
 
         document.addEventListener("pointerdown", on_pointer_down);
         return () => document.removeEventListener("pointerdown", on_pointer_down);
-    }, [menu_pos]);
+    }, [menu_pos, pinned]);
 
     return (
         <>
@@ -44,8 +45,14 @@ export default function MasterEditControls(props: Props) {
                     "--y": menu_pos[1] + "px"
                 } as CSSProperties}
             >
-                <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={() => set_menu_pos(null)}>Close</button>
+                <div className="top-handle">
+                    <div className="drag-handle" onPointerDown={start_drag}>Master</div>
+                    <button onClick={() => set_pinned(!pinned)}>{pinned ? "Pinned" : "Pin"}</button>
+                    <button onClick={() => {
+                        set_menu_pos(null);
+                        set_pinned(false);
+                    }}>Close</button>
+                </div>
 
                 <EditMenuView
                     definitions={MASTER_PROPS_DEFINITION}
