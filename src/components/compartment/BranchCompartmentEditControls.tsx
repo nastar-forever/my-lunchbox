@@ -204,20 +204,26 @@ export default function BranchCompartmentEditControls(props: Props) {
                 ref={fit_to_screen}
             >
                 <div className="top-handle">
-                    <div className="drag-handle" onPointerDown={start_drag}>Compartment</div>
+                    <div className="drag-handle" onPointerDown={start_drag} style={{marginRight: "1rem"}}>Compartment</div>
                     
                     <button
                         disabled={is_picking}
                         onClick={() => set_is_picking(true)}
-                    >{is_picking ? "Pick a compartment..." : "Copy from..."}</button>
+                        className={"copybttn" + (is_picking ? " copying" : "")}
+                    />
                     
-                    <button onClick={() => set_pinned(!pinned)}>{pinned ? "Pinned" : "Pin"}</button>
+                    <button
+                        className={"pinbttn" + (pinned ? " pinning" : "")}
+                        onClick={() => set_pinned(!pinned)}
+                    />
 
                     <button onClick={() => {
                         set_menu_pos(null);
                         set_is_picking(false);
                         set_pinned(false);
-                    }}>Close</button>
+                    }}
+                        className="closebttn"
+                    />
                 </div>
 
 

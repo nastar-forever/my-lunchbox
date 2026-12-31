@@ -23,10 +23,11 @@ export default function PartCreator(props: Props) {
                 const data = new FormData(event.currentTarget);
                 props.on_create(data.get("part_type") as "text" | "image");
             }
-        } style={props.style} className={"part-creator " + props.className}>
+        } style={props.style} className={["part-creator", props.className].join(" ")}>
+
             <div className="top-handle">
-                <div className="drag-handle" onPointerEnter={start_drag}>Creator</div>
-                <button type="button" onClick={props.on_close}>Close</button>
+                <div className="drag-handle" onPointerDown={start_drag}>Creator</div>
+                <button type="button" className="closebttn" onClick={props.on_close}></button>
             </div>
 
             <div style={{padding: "1rem"}}>

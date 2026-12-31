@@ -23,7 +23,7 @@ export function IntegerInteractor({ parameter, state, setter, className }: Inter
     if (state.type !== "integer" && state.type !== "decimal") return null;
     if (parameter.type !== "integer" && parameter.type !== "decimal") return null;
 
-    return <input className={className} type="number" value={state.value}
+    return <input className={["std-int-field", className].join(" ")} type="number" value={state.value}
         onChange={(e) => setter({ ...state, value: Number(e.target.value) })}
         step={parameter.step}
     />;
@@ -36,7 +36,7 @@ export function TextInteractor({ state, setter, className }: InteractorProps) {
     if (state.type !== "text") return null;
     return <textarea
         style={{maxWidth: "80%"}}
-        className={className}
+        className={["std-int-field", className].join(" ")}
         value={state.value}
         placeholder="Enter text here, markdown supported..."
         onChange={(e) => setter({ ...state, value: e.target.value })}
@@ -62,9 +62,9 @@ export function ToggleInteractor({ state, setter, className }: InteractorProps) 
 export function DropdownInteractor({ state, setter, className }: InteractorProps) {
     if (state.type !== "dropdown") return null;
     return (
-        <select className={className} value={state.value}
+        <select className={["std-int-field", className].join(" ")} value={state.value}
             onChange={(e) => setter({ ...state, value: Number(e.target.value) })}>
-            {state.options.map((opt, i) => <option key={opt} value={i}>{opt}</option>)}
+            {state.options.map((opt, i) => <option className="std-int-field" key={opt} value={i}>{opt}</option>)}
         </select>
     );
 }
@@ -112,9 +112,9 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
             <input
                 key={state.value}
                 type="text"
-                className="field-color-interactor"
+                className="field-color-interactor std-int-field"
                 defaultValue={state.value}
-                
+
                 onBlur={(ev) => {
                     setter({...state, value: ev.target.value});
                     ev.target.value = state.value;
@@ -144,17 +144,21 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
                     flexDirection: "column"
                 } as CSSProperties}
             >
-                <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={() => set_menu_pos(null)}>Close</button>
+                <div className="top-handle">
+                    <div className="drag-handle" onPointerDown={start_drag}>Color Pick</div>
+                    <button className="closebttn" onClick={() => set_menu_pos(null)}></button>
+                </div>
 
-                <HexAlphaColorPicker
-                    color={state.value}
-                    onChange={(chex) => setter({ ...state, value: chex })}
-                />
+                <div style={{margin: "1rem", marginTop: 0, display: "flex", flexDirection: "column", gap: "0.5rem"}}>
+                    <HexAlphaColorPicker
+                        color={state.value}
+                        onChange={(chex) => setter({ ...state, value: chex })}
+                    />
 
-                <EyeDropperButton
-                    on_pick={(hex) => setter({...state, value: hex})}                
-                />
+                    <EyeDropperButton
+                        on_pick={(hex) => setter({...state, value: hex})}                
+                    />
+                </div>
             </div>,
             document.body
         )}

@@ -77,8 +77,8 @@ export function PartEditControls(props: Props) {
                 >
                     <div className="top-handle">
                         <div className="drag-handle" onPointerDown={start_drag}>Part</div>
-                        <button onClick={() => set_pinned(!pinned)}>{pinned ? "Pinned" : "Pin"}</button>
-                        <button onClick={() => {set_menu_pos(null); set_pinned(false)}}>Close</button>
+                        <button className={"pinbttn" + (pinned ? " pinning" : "")} onClick={() => set_pinned(!pinned)}></button>
+                        <button className="closebttn" onClick={() => {set_menu_pos(null); set_pinned(false)}}></button>
                     </div>
 
                     <EditMenuView 
