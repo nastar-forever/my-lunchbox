@@ -34,7 +34,7 @@ export default function SaveDialogue(props: Props) {
         <div className="dialogue">
             <div className="top-handle">
                 <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={props.on_close} className="closebttn">Close</button>
+                <button onClick={props.on_close} className="closebttn"></button>
             </div>
 
             <div className="dialogue-content">

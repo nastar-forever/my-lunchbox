@@ -1,8 +1,12 @@
 import { type EditMenuSetting, type EditMenuSettingParameter, type EditMenuValues } from "../typed/interface";
 import { HexAlphaColorPicker } from "react-colorful";
+import * as Switch from "@radix-ui/react-switch";
 
 import "../../index.css";
 import "../css/interface.css";
+import checkicon from "../../assets/check.svg";
+import crossicon from "../../assets/cross.svg";
+
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { fit_to_screen, start_drag } from "./helpers";
@@ -46,16 +50,17 @@ export function TextInteractor({ state, setter, className }: InteractorProps) {
 
 export function ToggleInteractor({ state, setter, className }: InteractorProps) {
     if (state.type !== "toggle") return null;
-    return <input
-        style={{
-            width: "fit-content",
-            alignSelf: "flex-end"
-        }}
-        className={className}
-        type="checkbox"
-        checked={state.value}
-        onChange={(e) => setter({ ...state, value: e.target.checked })}
-    />;
+
+    return (
+        <Switch.Root
+            className={["toggle-root-int", className].join(" ")}
+            checked={state.value}
+            onCheckedChange={(checked) => setter({...state, value: checked})}
+        >
+            <img src={state.value ? checkicon : crossicon} alt="" className="toggle-icon-int" />
+            <Switch.Thumb className="toggle-thumb-int" />
+        </Switch.Root>
+    )
 }
 
 
@@ -82,7 +87,7 @@ export function EyeDropperButton({on_pick}: {on_pick: (hex: string) => void}) {
     }
 
     return <button
-        className="eyedropper"
+        className="eyedropper std-int-bttn"
         onClick={pick}
     >Pick from screen</button>
 }
@@ -124,7 +129,7 @@ export function ColorInteractor({ state, setter, className }: InteractorProps) {
 
             <button
                 type="button"
-                className="bttn-color-interactor"
+                className="bttn-color-interactor std-int-bttn"
                 style={{ "--color": state.value } as CSSProperties}
                 onClick={(ev) => {
                     ev.preventDefault();
