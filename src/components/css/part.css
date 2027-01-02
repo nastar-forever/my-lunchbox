@@ -111,20 +111,30 @@ body.picking .branch.controlswrap { display: none !important; }
 
 
 .part-bttn {
+    position: relative;
+
     height: 3rem;
     width: 3rem;
     padding: 0;
 
-    border: 1px dashed #969696FA;
+    border: 1px dashed color-mix(in srgb, var(--contrast) 60%, transparent);
     border-radius: 6px;
-    
-    background-color: #96969631;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 1.5rem;
+    background-color: color-mix(in srgb, var(--lunchbox-2nd-color) 85%, var(--contrast));
 }
 
-.edit-bttn { background-image: url("./../../assets/edit.svg"); }
-.create-bttn { background-image: url("./../../assets/addcross.svg"); }
-.delete-bttn { background-image: url("./../../assets/del.svg"); }
-.unmerge-bttn { background-image: url("./../../assets//unmerge.svg"); }
+.part-bttn:hover {
+    background-color: color-mix(in srgb, var(--lunchbox-2nd-color), var(--contrast));
+}
+
+.part-bttn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--contrast);
+    mask: var(--icon) center / 1.5rem no-repeat;
+}
+
+.edit-bttn { --icon: url("./../../assets/edit.svg"); }
+.create-bttn { --icon: url("./../../assets/addcross.svg"); }
+.delete-bttn { --icon: url("./../../assets/del.svg"); }
+.unmerge-bttn { --icon: url("./../../assets//unmerge.svg"); }

@@ -1,8 +1,8 @@
 <svg width="21" height="32" viewBox="0 0 21 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="4" cy="4" r="4" fill="#9F9F9F"/>
-<circle cx="17" cy="4" r="4" fill="#9F9F9F"/>
-<circle cx="4" cy="16" r="4" fill="#9F9F9F"/>
-<circle cx="17" cy="16" r="4" fill="#9F9F9F"/>
-<circle cx="17" cy="28" r="4" fill="#9F9F9F"/>
-<circle cx="4" cy="28" r="4" fill="#9F9F9F"/>
+<circle cx="4" cy="4" r="4" fill="#666666"/>
+<circle cx="17" cy="4" r="4" fill="#666666"/>
+<circle cx="4" cy="16" r="4" fill="#666666"/>
+<circle cx="17" cy="16" r="4" fill="#666666"/>
+<circle cx="17" cy="28" r="4" fill="#666666"/>
+<circle cx="4" cy="28" r="4" fill="#666666"/>
 </svg>

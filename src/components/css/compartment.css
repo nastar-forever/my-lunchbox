@@ -203,11 +203,6 @@
     --bg-hover-color: #adadad25;
 }
 
-.control .grab, .control .merge {
-    background-color: color-mix(in srgb, var(--lunchbox-2nd-color), black 5%);
-    --bg-hover-color: #47474725;
-}
-
 .control .add:disabled, .control .delete:disabled, .control .grab:disabled, .control .merge:disabled {
     opacity: 0.3;
     background-color: transparent;
@@ -215,17 +210,30 @@
     --bg-hover-color: transparent;
 }
 
+.control .grab, .control .merge {
+    position: relative;
+    background-color: color-mix(in srgb, var(--lunchbox-2nd-color), black 5%);
+    
+    --bg-hover-color: color-mix(in srgb, var(--lunchbox-2nd-color), var(--contrast));
+    --icon-size: 1rem;
+}
+
+.control .merge { --icon: url("./../../assets/merge.svg"); }
+.control .grab { --icon: url("./../../assets/grab.svg"); }
+
+.control .grab::before, .control .merge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--contrast);
+    mask: var(--icon) center / var(--icon-size) no-repeat;
+}
+
+.control .grab:active, .control .merge:active { --icon-size: 1.15rem; }
+
 
 .control .add { background-image: url("./../../assets/darkaddcross.svg"); }
 .control .delete { background-image: url("./../../assets/delcross.svg"); }
-
-.control .merge { background-image: url("./../../assets/merge.svg"); }
-.control .grab { background-image: url("./../../assets/grab.svg"); }
-
-@container part style(--contrast: black) {
-    .control .merge { background-image: url("./../../assets/darkmerge.svg"); }
-    .control .grab { background-image: url("./../../assets/darkgrab.svg"); }
-}
 
 
 .branch.control.left .merge { rotate: 180deg; }
@@ -238,7 +246,7 @@
 }
 
 .control .add:hover, .control .delete:hover, .control .grab:hover, .control .merge:hover, .master-grab:hover, .master-grab-reset:hover { background-color: var(--bg-hover-color); }
-.control .add:active, .control .delete:active, .control .grab:active .control .merge:active, .master-grab:active, .master-grab-reset:active { background-size: 1.15rem; }
+.control .add:active, .control .delete:active, .control .grab:active, .control .merge:active, .master-grab:active, .master-grab-reset:active { background-size: 1.15rem; }
 
 
 .master-grab, .master-grab-reset {
