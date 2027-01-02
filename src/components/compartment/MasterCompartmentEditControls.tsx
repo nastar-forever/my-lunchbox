@@ -1,7 +1,9 @@
 import type { CSSProperties } from "react";
 import type { Compartment } from "../typed/compartment";
-import { type Direction, span_formula } from "../typed/finder";import type { LineHoverProfile } from "../part/helpers";
-;
+import { type Direction, span_formula } from "../typed/finder";import type { LineHoverProfile } from "../part/helpers";;
+
+import "./../css/compartment.css"
+
 
 interface Props {
     root: Compartment;
@@ -39,9 +41,9 @@ export default function MasterCompartmentEditControls(props: Props) {
                     span_formula(rows, idx, "size_h") as CSSProperties
                 }
             >
-                <button {...cue("add", "row", idx, false)} className="add top" disabled={!row_able} onClick={() => props.on_create?.(idx, "row", false)}>+</button>
-                <button {...cue("delete", "row", idx)} className="delete"onClick={() => props.on_delete?.(idx, "row")} disabled={rows.length <= 1}>-</button>
-                <button {...cue("add", "row", idx, true)} className="add bottom" disabled={!row_able} onClick={() => props.on_create?.(idx, "row", true)}>+</button>
+                <button {...cue("add", "row", idx, false)} className="add top" disabled={!row_able} onClick={() => props.on_create?.(idx, "row", false)}></button>
+                <button {...cue("delete", "row", idx)} className="delete"onClick={() => props.on_delete?.(idx, "row")} disabled={rows.length <= 1}></button>
+                <button {...cue("add", "row", idx, true)} className="add bottom" disabled={!row_able} onClick={() => props.on_create?.(idx, "row", true)}></button>
             </div>
         ))}
 
@@ -53,15 +55,15 @@ export default function MasterCompartmentEditControls(props: Props) {
                     span_formula(columns, idx, "size_w") as CSSProperties
                 }
             >
-                <button {...cue("add", "column", idx, false)} className="add left" disabled={!col_able} onClick={() => props.on_create?.(idx, "column", false)}>+</button>
-                <button {...cue("delete", "column", idx)} className="delete" onClick={() => props.on_delete?.(idx, "column")} disabled={columns.length <= 1}>-</button>
-                <button {...cue("add", "column", idx, true)} className="add right" disabled={!col_able} onClick={() => props.on_create?.(idx, "column", true)}>+</button>
+                <button {...cue("add", "column", idx, false)} className="add left" disabled={!col_able} onClick={() => props.on_create?.(idx, "column", false)}></button>
+                <button {...cue("delete", "column", idx)} className="delete" onClick={() => props.on_delete?.(idx, "column")} disabled={columns.length <= 1}></button>
+                <button {...cue("add", "column", idx, true)} className="add right" disabled={!col_able} onClick={() => props.on_create?.(idx, "column", true)}></button>
             </div>
         ))}
 
         <div className="master grab" style={{display: "flex", flexDirection: "row", gap: "1rem"}}>
-            <button onPointerDown={props.on_grab}>...</button>
-            <button onPointerDown={props.on_size_reset}>^</button>
+            <button className="master-grab" onPointerDown={props.on_grab}></button>
+            <button className="master-grab-reset" onPointerDown={props.on_size_reset}></button>
         </div>
     </div>)
 }

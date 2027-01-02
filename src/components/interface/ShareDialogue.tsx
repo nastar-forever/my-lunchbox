@@ -5,6 +5,9 @@ import { check_validity as check_availability } from "../../api";
 import { createPortal } from "react-dom";
 import { start_drag } from "./helpers";
 
+import shareicon from "./../../assets/share.svg"
+
+
 export interface ShareDialogueReport {
     success: boolean,
     message: React.ReactNode
@@ -68,14 +71,18 @@ export default function ShareDialogue(props: Props) {
     return createPortal((
         <div className="dialogue">
             <div className="top-handle">
-                <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={props.on_close} className="closebttn">Close</button>
+                <div className="drag-handle" onPointerDown={start_drag}>
+                    <img src={shareicon} alt="" className="dialogue-icon" />
+                    <div>Share</div>
+                </div>
+                <button onClick={props.on_close} className="closebttn"></button>
             </div>
 
             <div className="dialogue-content">
                 <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
                     <p>Enter Lunchbox name</p>
                     <input type="text"
+                        className="std-int-field"
                         onChange={(ev) => set_name(ev.target.value)}
                     />
                 </div>
@@ -83,6 +90,7 @@ export default function ShareDialogue(props: Props) {
                 <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
                     <p>Enter Lunchbox title</p>
                     <input type="text"
+                        className="std-int-field"
                         defaultValue={"Untitled Lunchbox"}
                         onChange={(ev) => set_title(ev.target.value)}
                     />
@@ -91,6 +99,7 @@ export default function ShareDialogue(props: Props) {
                 <div className="field" style={{flexDirection: "column", gap: "0.2rem"}}>
                     <p>Enter your name</p>
                     <input type="text"
+                        className="std-int-field"
                         defaultValue={"anonymous"}
                         onChange={(ev) => set_author(ev.target.value)}
                     />
@@ -104,7 +113,7 @@ export default function ShareDialogue(props: Props) {
                     <p>{succmsg}</p>
                 </div>
 
-                <button onClick={on_share} disabled={disabled}>Share!</button>
+                <button style={{marginTop: "1rem"}} className="std-int-bttn" onClick={on_share} disabled={disabled}>Share!</button>
             </div>
         </div>
     ), document.body)

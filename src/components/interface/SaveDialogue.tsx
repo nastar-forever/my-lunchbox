@@ -6,6 +6,8 @@ import { use_local_storage } from "../../helpers";
 import type { StrictMaster } from "../typed/strictschema";
 import { createPortal } from "react-dom";
 
+import saveicon from "./../../assets/save.svg"
+
 interface Props {
     on_close: () => void;
     master: StrictMaster;
@@ -33,7 +35,10 @@ export default function SaveDialogue(props: Props) {
     return createPortal((
         <div className="dialogue">
             <div className="top-handle">
-                <div className="drag-handle" onPointerDown={start_drag}></div>
+                <div className="drag-handle" onPointerDown={start_drag}>
+                    <img src={saveicon} className="dialogue-icon" alt="" />
+                    <div>Save</div>
+                </div>
                 <button onClick={props.on_close} className="closebttn"></button>
             </div>
 
@@ -43,31 +48,32 @@ export default function SaveDialogue(props: Props) {
                     <input type="text"
                         disabled={disabled}
                         onChange={(ev) => set_savename(ev.target.value)}
+                        className="std-int-field"
                     />
                 </div>
 
                 <small className="stat succ" hidden={succmsg === null}>{succmsg}</small>
 
-                <button onClick={on_sv} disabled={disabled || !savename.length}>Save!</button>
+                <button className="std-int-bttn" onClick={on_sv} disabled={disabled || !savename.length}>Save!</button>
             </div>
 
             {showconfirm && createPortal((
                 <div className="dialogue">
                     <div className="top-handle">
                         <div className="drag-handle" onPointerDown={start_drag}></div>
-                        <button onClick={() => set_showconfirm(false)}>Close</button>
+                        <button className="closebttn" onClick={() => set_showconfirm(false)}></button>
                     </div>
 
                     <div className="dialogue-content">
                         <p>Save name "{savename}" already exists! Are you sure want to overwrite?</p>
 
                         <div className="dialogue-yn">
-                            <button className="option" onClick={() => {
+                            <button className="option std-int-bttn danger" onClick={() => {
                                 set_saved({...saved, [savename]: props.master});
                                 set_showconfirm(false);
                                 set_succmsg(`Successfully overwrote lunchbox "${savename}"!`)
                             }}>Overwrite!</button>
-                            <button className="option" onClick={() => set_showconfirm(false)}>Cancel!</button>
+                            <button className="option std-int-bttn" onClick={() => set_showconfirm(false)}>Cancel!</button>
                         </div>
                     </div>
                 </div>

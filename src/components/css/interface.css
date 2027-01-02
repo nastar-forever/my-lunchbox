@@ -131,25 +131,37 @@
 
 
 .std-int-field, .std-int-bttn {
+    --outline-color: #172848;
+
     border-radius: 6px;
     box-sizing: border-box;
 
-    border: 2px solid #172848;
-    box-shadow: 0 1px 0 0 #172848;
+    border: 2px solid var(--outline-color);
+    box-shadow: 0 1px 0 0 var(--outline-color);
 
     background-color: #fefefeff;
 }
 
-.std-int-bttn:hover {
-    outline-color: #172848;
+.std-int-bttn {
+    transition:
+        box-shadow 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        translate 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.std-int-bttn:hover:enabled {
+    outline-color: var(--outline-color);
     outline-width: 1px;
     outline-offset: -3px;
     outline-style: inset;
 }
 
-.std-int-bttn:active {
+.std-int-bttn:active:enabled {
     box-shadow: none;
     translate: 0 1px;
+}
+
+.std-int-bttn:disabled, .std-int-field:disabled {
+    box-shadow: none;
 }
 
 
@@ -302,27 +314,42 @@
     min-width: 20rem;
     background-color: #C4D8FF;
     border-radius: 17px;
+
+    overflow: clip;
 }
 
 .dialogue-content {
-    padding: 3rem;
+    padding: 2rem;
+    padding-top: 1.5rem;
 
     display: flex;
     flex-direction: column;
     align-content: center;
     justify-content: center;
     gap: 0.5rem;
+
+    font-weight: 500;
 }
 
 .dialogue .drag-handle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-
-    height: 1.5rem;
-    cursor: grab;
     touch-action: none;
+    cursor: grab;
+    align-self: stretch;
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.dialogue-icon {
+    background-color: #379EFF;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 5px;
+
+    box-sizing: border-box;
+    padding: 4px;
 }
 
 .dialogue .drag-handle:active {
@@ -361,4 +388,19 @@
 
 .dialogue-yn .option {
     width: 49.5%;
+    margin-top: 0.5rem;
+}
+
+.option.danger {
+    background-color: #CE2C2C;
+    color: #fefefeff;
+
+    --outline-color: #9A2626;
+}
+
+.option.good {
+    background-color: #27A950;
+    color: #fefefeff;
+
+    --outline-color: #1e7c3c;
 }

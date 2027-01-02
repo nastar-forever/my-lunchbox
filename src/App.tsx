@@ -488,6 +488,16 @@ export default {
 
         return (
             <div>
+                <div className="master sideinterface">
+                    <button className="act-bttn act-sidepanel std-int-bttn"></button>
+
+                    <div className="sideinterface">
+                        <button className="act-share std-int-bttn act-bttn" onClick={() => set_active_didx(1)}></button>
+                        <button className="act-load std-int-bttn act-bttn" onClick={() => set_active_didx(3)}></button>
+                        <button className="act-save std-int-bttn act-bttn" onClick={() => set_active_didx(2)}></button>
+                    </div>
+                </div>
+
                 <div className="page editor">
                     <div className="lunchbox"> {/* idk why, but I cannot put .lunchbox in UniversalView */}
                         <div className="master-edit">
@@ -515,13 +525,6 @@ export default {
                             on_grab={on_master_grab}
                             on_size_reset={() => master_set({...master_val, size_h: 50})}
                         />
-                        <div className="actbttn">
-                            <div style={{display: "flex", flexDirection: "row", gap: "0.2rem"}}>
-                                <button onClick={() => set_active_didx(2)}>Save Lunchbox</button>
-                                <button onClick={() => set_active_didx(3)}>Load Lunchbox</button>
-                        </div>
-                            <button className="sharebttn" onClick={() => set_active_didx(1)}>Share lunchbox</button>
-                        </div>
 
                         {[
                             null,

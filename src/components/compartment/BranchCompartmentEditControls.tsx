@@ -10,6 +10,8 @@ import EditMenuView from "../interface/EditMenuView";
 import { PART_LOCALPROPS_DEFINITION, PART_PROPS_DEFINITION } from "../typed/interface";
 import { PartEditControls } from "../part/PartEditControls";
 
+import "./../css/compartment.css"
+
 interface Props {
     root: Compartment;
     node: Node;
@@ -80,7 +82,6 @@ export default function BranchCompartmentEditControls(props: Props) {
     const [is_picking, set_is_picking] = useState(false);
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
 
-    const dirmark = "<>^v";
     const actual = find_actual_props(props.root, props.node.id);
 
 
@@ -163,13 +164,13 @@ export default function BranchCompartmentEditControls(props: Props) {
                         className="grab"
                         disabled={!ables[side]}
                         onPointerDown={(ev) => edges[side] && props.on_grab?.(ev, edges[side], forward)}
-                    >.</button>
+                    ></button>
 
                     <button
                         className="merge"
                         disabled={!ables[side]}
                         onPointerDown={() => _on_merge(dir, forward)}
-                    >{dirmark[idx]}</button>
+                    ></button>
                 </div>
             ))}
 

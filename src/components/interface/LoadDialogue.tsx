@@ -6,6 +6,9 @@ import { use_local_storage } from "../../helpers";
 import { Schema_StrictMaster, type StrictMaster } from "../typed/strictschema";
 import { createPortal } from "react-dom";
 
+import loadicon from "./../../assets/load.svg"
+
+
 interface Props {
     on_close: () => void;
     on_set: (master: StrictMaster) => void;
@@ -55,8 +58,11 @@ export default function LoadDialogue(props: Props) {
     return createPortal((
         <div className="dialogue">
             <div className="top-handle">
-                <div className="drag-handle" onPointerDown={start_drag}></div>
-                <button onClick={props.on_close} className="closebttn">Close</button>
+                <div className="drag-handle" onPointerDown={start_drag}>
+                    <img src={loadicon} alt="" className="dialogue-icon" />
+                    <div>Load</div>
+                </div>
+                <button onClick={props.on_close} className="closebttn"></button>
             </div>
 
             <div className="dialogue-content">
@@ -70,6 +76,8 @@ export default function LoadDialogue(props: Props) {
                             set_picked(ev.target.value);
                             set_errmsg(null);
                         }}
+
+                        className="std-int-field"
                     >
                         {names.map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
@@ -82,27 +90,33 @@ export default function LoadDialogue(props: Props) {
                 <button
                     onClick={() => set_name_cfdel(savename)}
                     disabled={disabled || !savename}
-                >Delete</button>
+                    className="std-int-bttn option danger"
+
+                    style={{marginTop: 0}}
+                >Delete Save</button>
 
                 <button
                     onClick={() => set_show_cfload(true)}
                     disabled={disabled || !savename}
-                >Load!</button>
+                    className="std-int-bttn"
+
+                    style={{marginTop: "0.7rem"}}
+                >Load Save</button>
             </div>
 
             {show_cfload && createPortal((
                 <div className="dialogue">
                     <div className="top-handle">
                         <div className="drag-handle" onPointerDown={start_drag}></div>
-                        <button onClick={() => set_show_cfload(false)}>Close</button>
+                        <button className="closebttn" onClick={() => set_show_cfload(false)}></button>
                     </div>
 
                     <div className="dialogue-content">
                         <p>Are you sure want to load "{savename}"? It'll overwrite the current lunchbox.</p>
 
                         <div className="dialogue-yn">
-                            <button className="option" onClick={load}>Load!</button>
-                            <button className="option" onClick={() => set_show_cfload(false)}>Cancel!</button>
+                            <button className="option good std-int-bttn" onClick={load}>Load!</button>
+                            <button className="option std-int-bttn" onClick={() => set_show_cfload(false)}>Cancel!</button>
                         </div>
                     </div>
                 </div>
@@ -112,15 +126,15 @@ export default function LoadDialogue(props: Props) {
                 <div className="dialogue">
                     <div className="top-handle">
                         <div className="drag-handle" onPointerDown={start_drag}></div>
-                        <button onClick={() => set_name_cfdel(null)}>Close</button>
+                        <button className="closebttn" onClick={() => set_name_cfdel(null)}></button>
                     </div>
 
                     <div className="dialogue-content">
                         <p>Are you sure want to delete "{name_cfdel}?" This action cannot be undone.</p>
 
                         <div className="dialogue-yn">
-                            <button className="option" onClick={remove}>Delete!</button>
-                            <button className="option" onClick={() => set_name_cfdel(null)}>Cancel</button>
+                            <button className="option std-int-bttn danger" onClick={remove}>Delete!</button>
+                            <button className="option std-int-bttn" onClick={() => set_name_cfdel(null)}>Cancel</button>
                         </div>
                     </div>
                 </div>

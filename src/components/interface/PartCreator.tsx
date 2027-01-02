@@ -34,7 +34,7 @@ export default function PartCreator(props: Props) {
                 <div className="setting-view" style={{gap: "0.5rem"}}>
                     <label htmlFor="part-type">Part type:</label>
 
-                    <select id="part-type" name="part_type" required>
+                    <select id="part-type" className="std-int-field" name="part_type" required>
                         <option value="text">Text</option>
                         <option value="image">Image</option>
                     </select>
