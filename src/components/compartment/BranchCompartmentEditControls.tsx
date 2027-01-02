@@ -78,24 +78,44 @@ export default function BranchCompartmentEditControls(props: Props) {
         bottom: is_able("column", true, edges["bottom"])
     }
 
+
     const [pinned, set_pinned] = useState(false);
     const [is_picking, set_is_picking] = useState(false);
     const [menu_pos, set_menu_pos] = useState<[number, number]|null>(null);
+    const [chooser_pos, set_chooser_pos] = useState<[number, number]|null>(null);
+    const [content_pos, set_content_pos] = useState<[number, number]|null>(null);
+
 
     const actual = find_actual_props(props.root, props.node.id);
+    const content = props.node.type === "part" && props.node.content.type !== "reference"
+    ? props.node.content
+    : null;
+    
+
+    useEffect(() => {
+        if (!chooser_pos) return;
+
+        function on_pointer_down(ev: PointerEvent) {
+            if (!(ev.target as Element).closest(".part-creator")) set_chooser_pos(null);
+        }
+
+        document.addEventListener("pointerdown", on_pointer_down);
+        return () => document.removeEventListener("pointerdown", on_pointer_down);
+    }, [chooser_pos])
 
 
     useEffect(() => {
         if (!menu_pos || pinned) return;
 
-        function on_pointer_down(e: PointerEvent) {
-            const inside = (e.target as Element).closest(".editmenu-view");
+        function on_pointer_down(ev: PointerEvent) {
+            const inside = (ev.target as Element).closest(".editmenu-view");
             if (!inside) set_menu_pos(null);
         }
 
         document.addEventListener("pointerdown", on_pointer_down);
         return () => document.removeEventListener("pointerdown", on_pointer_down);
     }, [menu_pos, pinned])
+
 
     useEffect(() => {
         if (!is_picking) return;
@@ -175,25 +195,76 @@ export default function BranchCompartmentEditControls(props: Props) {
             ))}
 
             <div className="branch control center">
+                {props.node.id in props.spans && (
+                    <button
+                        className="part-bttn unmerge-bttn"
+                        onClick={() => props.on_unmerge?.(props.node.id)}
+                    ></button>
+                )}
+
                 <button
-                    className="unmerge"
-                    disabled={!(props.node.id in props.spans)}
-                    onClick={() => props.on_unmerge?.(props.node.id)}
-                >Unmerge</button>
+                    className="part-bttn edit-bttn"
+                    onClick={(ev) => set_chooser_pos([ev.clientX, ev.clientY])}
+                ></button>
 
-                {props.allow_compartment_edit ? <button
-                    onClick={(e) => set_menu_pos(props.allow_compartment_edit ? [e.clientX, e.clientY] : null)}
-                >Edit Compartment</button> : null}
-
-                {props.node.type === "part" && props.node.content.type !== "reference" && (
+                {content && (
                     <PartEditControls
-                        content={props.node.content}
-                        on_change={(content) => props.on_change?.(props.node.id, content)}
-                        on_delete={(content) => props.on_content_delete?.(props.node.id, content)}
+                        content={content}
+                        menu_pos={content_pos}
+                        
+                        on_close={() => set_content_pos(null)}
+                        on_change={(next) => props.on_change?.(props.node.id, next)}
+                        on_delete={(prev) => props.on_content_delete?.(props.node.id, prev)}
                     />
                 )}
             </div>
         </div>
+        
+
+        {chooser_pos && createPortal(
+            <div
+                className="part-creator"
+                ref={fit_to_screen}
+                style={{
+                    "--x": chooser_pos[0] + "px",
+                    "--y": chooser_pos[1] + "px"
+                } as CSSProperties}
+            >
+                <div className="top-handle">
+                    <div className="drag-handle" onPointerDown={start_drag} style={{
+                        marginRight: "1rem"
+                    }}>Edit</div>
+
+                    <button className="closebttn" onClick={() => set_chooser_pos(null)}></button>
+                </div>
+
+                <div style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.5rem",
+                    padding: "1rem"
+                }}>
+                    <button
+                        className="std-int-bttn"
+                        disabled={!props.allow_compartment_edit}
+                        onClick={() => {
+                            set_menu_pos(chooser_pos);
+                            set_chooser_pos(null);
+                        }}
+                    >Edit Compartment</button>
+
+                    <button
+                        className="std-int-bttn"
+                        disabled={!content || content.type === "empty"}
+                        onClick={() => {
+                            set_content_pos(chooser_pos);
+                            set_chooser_pos(null);
+                        }}
+                    >Edit Content</button>
+                </div>
+            </div>, document.body
+        )}
+
 
         {menu_pos && createPortal(
             <div

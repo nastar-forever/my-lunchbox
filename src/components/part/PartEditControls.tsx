@@ -13,6 +13,9 @@ import "../css/part.css";
 
 interface Props {
     content: PartContent;
+    menu_pos: [number, number] | null;
+
+    on_close: () => void;
     on_change: (content: PartContent) => void;
     on_delete: (content: PartContent) => void;
 
@@ -20,77 +23,96 @@ interface Props {
 };
 
 export function PartEditControls(props: Props) {
-    const [menu_pos, set_menu_pos] = useState<[number, number] | null>(null);
+    const [create_pos, set_create_pos] = useState<[number, number] | null>(null);
     const [pinned, set_pinned] = useState(false);
+    const { menu_pos, on_close } = props;
     const content = props.content;
-
-    if (content.type === "reference") return null;
-
-    const is_empty = content.type === "empty";
+    
 
     useEffect(() => {
-        if (!menu_pos || pinned) return;
+        if (!create_pos && (!menu_pos || pinned)) return;
 
         function on_pointer_down(e: PointerEvent) {
-            const inside = (e.target as Element).closest(".editmenu-view, .part-creator");
-            if (!inside) set_menu_pos(null);
+            if ((e.target as Element).closest(".editmenu-view, .part-creator")) return;
+            set_create_pos(null);
+
+            if(!pinned) on_close();
         }
 
         document.addEventListener("pointerdown", on_pointer_down);
         return () => document.removeEventListener("pointerdown", on_pointer_down);
-    }, [menu_pos, pinned]);
+    }, [create_pos, menu_pos, pinned, on_close]);
+
+    
+
+    if (content.type === "reference") return null;
+    const close_menu = () => {
+        set_pinned(false);
+        on_close();
+    }
+
 
     return (
-        <div className={"editpart " + props.className}>
-            <button className="crtedt-bttn" onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
-                {content.type !== "empty" ? <div className="create-bttn" /> : "Edit Content"}
-            </button>
-
-            <button className="control delete-bttn"
-                onClick={() => props.on_delete(content)}
-                disabled={content.type === "empty"}
+        <>
+        {content.type === "empty" ? (
+            <button
+                className="part-bttn create-bttn"
+                onClick={(ev) => set_create_pos([ev.clientX, ev.clientY])}
             ></button>
+        ) : (
+            <button
+                className="part-bttn delete-bttn"
+                onClick={() => {
+                    close_menu();
+                    props.on_delete(content);
+                }}
+            ></button>
+        )}
 
-            {menu_pos && is_empty && (
-                <PartCreator
-                    style={{
-                        "--x": menu_pos[0] + "px",
-                        "--y": menu_pos[1] + "px"
-                    } as CSSProperties}
+        {create_pos && content.type === "empty" && (
+            <PartCreator
+                style={{
+                    "--x": create_pos[0] + "px",
+                    "--y": create_pos[1] + "px"
+                } as CSSProperties}
 
-                    on_close={() => set_menu_pos(null)}
-                    on_create={(type) => {
-                        props.on_change(PART_DEFAULT_SETTINGS[type]);
-                        set_menu_pos(null);
+                on_close={() => set_create_pos(null)}
+                on_create={(type) => {
+                    props.on_change(PART_DEFAULT_SETTINGS[type]);
+                    set_create_pos(null);
+                }}
+            />
+        )}
+
+        {menu_pos && content.type !== "empty" && createPortal(
+            <div
+                className="editmenu-view"
+                ref={fit_to_screen}
+                style={{
+                    "--x": menu_pos[0] + "px",
+                    "--y": menu_pos[1] + "px"
+                } as CSSProperties}
+            >
+                <div className="top-handle">
+                    <div className="drag-handle" onPointerDown={start_drag}>Part</div>
+                    <button
+                        className={"pinbttn" + (pinned ? " pinning" : "")}
+                        onClick={() => set_pinned(!pinned)}
+                    ></button>
+
+                    <button className="closebttn" onClick={close_menu}></button>
+                </div>
+
+                <EditMenuView
+                    definitions={PART_SETTINGS_DEFINITION[content.type]}
+                    values={content}
+
+                    on_change={(key, val) => {
+                        props.on_change({...content, [key]: val})
                     }}
                 />
-            )}
-
-            {menu_pos && !is_empty && createPortal(
-                <div
-                    className="editmenu-view"
-                    style={{
-                        "--x": menu_pos[0] + "px",
-                        "--y": menu_pos[1] + "px"
-                    } as CSSProperties}
-                    ref={fit_to_screen}
-                >
-                    <div className="top-handle">
-                        <div className="drag-handle" onPointerDown={start_drag}>Part</div>
-                        <button className={"pinbttn" + (pinned ? " pinning" : "")} onClick={() => set_pinned(!pinned)}></button>
-                        <button className="closebttn" onClick={() => {set_menu_pos(null); set_pinned(false)}}></button>
-                    </div>
-
-                    <EditMenuView 
-                        definitions={PART_SETTINGS_DEFINITION[content.type]}
-                        values={content}
-
-                        on_change={(key, val) => {
-                            props.on_change({...content, [key]: val})
-                        }}
-                    />
-                </div>, document.body
-            )}
-        </div>
+            </div>, document.body
+        )}
+        </>
     )
 }

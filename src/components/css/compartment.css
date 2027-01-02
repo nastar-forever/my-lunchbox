@@ -154,15 +154,14 @@
     flex-direction: column;
 }
 
-.branch.control.center > .editpart {
-    display: block;
-    position: static;
-    transform: none;
+
+.branch.control.center {
+    left: 50%;
+    top: 50%;
+    flex-direction: row;
+    gap: 0.5rem;
 }
 
-.branch.control.center > .unmerge:disabled {
-    display: none;
-}
 
 .branch.control.left {
     left: 1rem;
@@ -217,7 +216,7 @@
 }
 
 
-.control .add { background-image: url("./../../assets/addcross.svg"); }
+.control .add { background-image: url("./../../assets/darkaddcross.svg"); }
 .control .delete { background-image: url("./../../assets/delcross.svg"); }
 
 .control .merge { background-image: url("./../../assets/merge.svg"); }
