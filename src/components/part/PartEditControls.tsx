@@ -42,14 +42,14 @@ export function PartEditControls(props: Props) {
 
     return (
         <div className={"editpart " + props.className}>
-            <button onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
-                {content.type === "empty" ? "+ Add" : "Edit Content"}
+            <button className="crtedt-bttn" onClick={(e) => set_menu_pos([e.clientX, e.clientY])}>
+                {content.type !== "empty" ? <div className="create-bttn" /> : "Edit Content"}
             </button>
 
-            <button className="control"
+            <button className="control delete-bttn"
                 onClick={() => props.on_delete(content)}
                 disabled={content.type === "empty"}
-            >Delete Content</button>
+            ></button>
 
             {menu_pos && is_empty && (
                 <PartCreator

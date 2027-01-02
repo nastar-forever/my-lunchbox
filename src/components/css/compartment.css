@@ -200,6 +200,7 @@
     padding: 1rem;
     border-radius: 4px;
 
+    box-sizing: border-box;
     --bg-hover-color: #adadad25;
 }
 
@@ -211,6 +212,7 @@
 .control .add:disabled, .control .delete:disabled, .control .grab:disabled, .control .merge:disabled {
     opacity: 0.3;
     background-color: transparent;
+    border: none;
     --bg-hover-color: transparent;
 }
 

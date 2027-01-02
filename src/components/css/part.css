@@ -126,3 +126,27 @@ body.picking .branch.controlswrap { display: none !important; }
 .md tbody tr:nth-child(even) {
     background: var(--lunchbox-color);
 }
+
+
+
+.crtedt-bttn {
+    border: none;
+    background-color: transparent;
+}
+
+.create-bttn, .delete-bttn {
+    height: 3rem;
+    width: 3rem;
+
+    border: none;
+    background-color: #96969631;
+    border-radius: 6px;
+    border: 1px dashed #969696fa;
+
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 1.5rem;
+}
+
+.create-bttn { background-image: url("./../../assets/edit.svg"); }
+.delete-bttn { background-image: url("./../../assets/del.svg"); }
